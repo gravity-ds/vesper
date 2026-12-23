@@ -1,0 +1,79 @@
+name: Баг-репорт (RU)
+description: Сообщить о проблеме в Vesper
+title: "[Баг]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо, что нашли время сообщить об ошибке!
+        **Не указывайте токены Jellyfin, пароли, приватные адреса серверов и личные подробности медиатеки** — удалите их из текста, логов и скриншотов.
+        Об уязвимостях сообщайте приватно через вкладку **Security**, а не здесь.
+  - type: input
+    id: version
+    attributes:
+      label: Версия Vesper / коммит
+      placeholder: "0.1.0 или хэш коммита"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Платформа
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Android-смартфон / планшет
+        - Android TV
+        - Эмулятор / другое
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: ОС, устройство и ввод
+      description: Версия ОС, модель устройства, версия WebView/Android, устройство ввода (касание, мышь, клавиатура, геймпад, пульт)
+      placeholder: "Windows 11 · геймпад; Android 17 · касание; Android TV 9 · пульт"
+  - type: input
+    id: server
+    attributes:
+      label: Версия сервера Jellyfin
+      placeholder: "10.11.x"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+      placeholder: |
+        1. Открыть ...
+        2. Нажать ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ожидаемое поведение
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Фактическое поведение
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Логи / скриншоты
+      description: Предварительно удалите токены, параметры api_key, адреса серверов и личные данные.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Чек-лист
+      options:
+        - label: Я поискал(а) похожие issues и не нашёл(ла) дубликат
+          required: true
+        - label: Я удалил(а) токены, пароли, адреса серверов и личные данные из отчёта и вложений
+          required: true

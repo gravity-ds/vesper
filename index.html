@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#05070c" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <title>Vesper</title>
+    <script>
+      // Platform classes are applied before the app mounts so mobile/Android TV
+      // layouts and D-pad focus styles never flash the desktop shell.
+      (function () {
+        var ua = navigator.userAgent || '';
+        var isAndroid = /Android/i.test(ua);
+        var isTV = isAndroid && (
+          /Android TV/i.test(ua) ||
+          /Leanback/i.test(ua) ||
+          /GoogleTV|CrKey|BRAVIA|AFT[A-Z]|SHIELD|SmartTV/i.test(ua) ||
+          (/TV/i.test(ua) && !/Mobile/i.test(ua))
+        );
+        var isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) && !isTV;
+        var isAppleMobile = /iPhone|iPad|iPod/i.test(ua);
+        var isMac = /Macintosh|Mac OS X/i.test(ua) && !isAndroid && !isAppleMobile;
+        var isWindows = /Windows/i.test(ua);
+        var isLinux = /Linux|X11/i.test(ua) && !isAndroid && !isMac;
+        var root = document.documentElement;
+        root.classList.toggle('platform-android', isAndroid);
+        if (isAndroid) {
+          // No pinch/double-tap zoom in the Android app shell.
+          var viewport = document.querySelector('meta[name="viewport"]');
+          if (viewport) {
+            viewport.setAttribute(
+              'content',
+              'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover',
+            );
+          }
+        }
+        root.classList.toggle('platform-tv', isTV);
+        root.classList.toggle('platform-bigpicture', !isMobile);
+        root.classList.toggle('platform-mobile', isMobile);
+        root.classList.toggle('platform-touch', /Android|iPhone|iPad|iPod/i.test(ua) || 'ontouchstart' in window);
+        root.classList.toggle('platform-macos', isMac);
+        root.classList.toggle('platform-windows', isWindows);
+        root.classList.toggle('platform-linux', isLinux);
+        root.classList.toggle('platform-desktop', !isAndroid && !isAppleMobile && !isMobile && !isTV);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

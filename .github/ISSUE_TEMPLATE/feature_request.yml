@@ -1,0 +1,52 @@
+name: Feature request
+description: Suggest an idea or improvement for Vesper
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea! For larger changes, describe the use case first so the approach can be discussed before implementation.
+        Security issues must not be reported here — see the **Security** tab.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / use case
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should Vesper do instead? Describe the behavior from the user's point of view.
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where does it matter?
+      multiple: true
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Android phone / tablet
+        - Android TV / Big Picture
+        - Documentation / repository
+  - type: input
+    id: input
+    attributes:
+      label: Input method
+      placeholder: "touch, mouse, keyboard, gamepad, TV remote"
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and this is not a duplicate
+          required: true
