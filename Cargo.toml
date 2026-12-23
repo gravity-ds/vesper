@@ -1,0 +1,52 @@
+[workspace]
+resolver = "2"
+members = [
+  "src-tauri",
+  "crates/vesper-core",
+  "crates/vesper-cache",
+  "crates/vesper-jellyfin",
+  "crates/vesper-playback",
+  "crates/vesper-syncplay",
+  "crates/vesper-remote",
+  "crates/vesper-relay",
+  "crates/vesper-qbittorrent",
+  "crates/vesper-rutracker",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+authors = ["Vesper contributors"]
+repository = "https://github.com/gravity-ds/vesper"
+
+[workspace.dependencies]
+vesper-core = { path = "crates/vesper-core" }
+vesper-cache = { path = "crates/vesper-cache" }
+vesper-jellyfin = { path = "crates/vesper-jellyfin" }
+vesper-playback = { path = "crates/vesper-playback" }
+vesper-syncplay = { path = "crates/vesper-syncplay" }
+vesper-remote = { path = "crates/vesper-remote" }
+vesper-qbittorrent = { path = "crates/vesper-qbittorrent" }
+vesper-rutracker = { path = "crates/vesper-rutracker" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "stream", "rustls", "cookies", "multipart", "gzip", "form", "query"] }
+url = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+futures-util = "0.3"
+tokio-tungstenite = { version = "0.30", features = ["rustls-tls-webpki-roots"] }
+axum = { version = "0.8", features = ["ws"] }
+sha2 = "0.11"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true

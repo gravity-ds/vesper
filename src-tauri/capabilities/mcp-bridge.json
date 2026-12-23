@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "mcp-bridge-capability",
+  "description": "Dev-only permissions for the Tauri MCP bridge (enabled by tauri.mcp.conf.json + feature mcp-bridge)",
+  "windows": ["main"],
+  "permissions": ["mcp-bridge:default"]
+}

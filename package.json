@@ -1,0 +1,53 @@
+{
+  "name": "vesper",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Vesper — a modern Jellyfin client for Windows, macOS, Linux, Android and Android TV",
+  "license": "GPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gravity-ds/vesper.git"
+  },
+  "homepage": "https://github.com/gravity-ds/vesper#readme",
+  "bugs": {
+    "url": "https://github.com/gravity-ds/vesper/issues"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:mcp": "tauri dev -c src-tauri/tauri.mcp.conf.json -- --features mcp-bridge",
+    "dev:two": "bash scripts/dev-two-clients.sh",
+    "prepare:mpv": "node scripts/bundle-mpv.mjs",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "pinia": "^4.1.0",
+    "vue": "^3.5.47",
+    "vue-router": "^5.7.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "@vue/test-utils": "^2.6.0",
+    "jsdom": "^31.3.0",
+    "postcss": "^8.5.35",
+    "sass": "^1.109.0",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.1"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@parcel/watcher",
+      "esbuild"
+    ]
+  }
+}

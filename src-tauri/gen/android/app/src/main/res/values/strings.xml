@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">"Vesper"</string>
+    <string name="main_activity_title">"Vesper"</string>
+    <string name="playback_channel_name">"Воспроизведение"</string>
+</resources>

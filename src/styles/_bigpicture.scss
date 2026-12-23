@@ -1,0 +1,1416 @@
+/* ==========================================================================
+   Vesper Big Picture — universal console shell (desktop + TV, phones use the
+   touch layout). Hint bar, Quick Access, on-screen keyboard, focus motion and
+   small helpers shared by the new components.
+   ========================================================================== */
+
+html.platform-bigpicture {
+  --bp-header-h: 84px;
+  --bp-hint-h: 44px;
+  --bp-panel: #0c0f17;
+  --bp-panel-2: #111522;
+  --bp-line: rgba(255, 255, 255, 0.1);
+}
+
+/* Responsive zoom: keeps 10-foot proportions on every Big Picture display
+   (phone layouts never receive platform-bigpicture). The global overlays are
+   zoomed separately because they live outside .shell in App.vue/MainLayout. */
+html.platform-bigpicture.bp-zoomed .shell,
+html.platform-bigpicture.bp-zoomed .bp-hints,
+html.platform-bigpicture.bp-zoomed .quick-access,
+html.platform-bigpicture.bp-zoomed .osk,
+html.platform-bigpicture.bp-zoomed .bp-pulse-wrap,
+html.platform-bigpicture.bp-zoomed .bp-volume-hud,
+html.platform-bigpicture.bp-zoomed .queue-panel,
+html.platform-bigpicture.bp-zoomed .vp-top,
+html.platform-bigpicture.bp-zoomed .vp-bottom {
+  zoom: var(--bp-zoom, 1);
+}
+
+/* Home has its own nav bar on phones only; Big Picture uses the global header. */
+html.platform-bigpicture .hm-nav {
+  display: none !important;
+}
+
+/* Keep page content clear of the fixed bottom hint bar. */
+html.platform-bigpicture .content {
+  padding-bottom: var(--bp-hint-h);
+}
+/* Compact canvases with the Now Playing bar: the player bar already owns the
+   bottom edge, so the hint bar yields its row to the page content. */
+html.bp-compact.platform-bigpicture.bp-has-player {
+  --bp-hint-h: 0px;
+}
+html.bp-compact.platform-bigpicture.bp-has-player .bp-hints {
+  display: none;
+}
+
+/* ------------------------------------------------------------- header extras */
+
+html.platform-bigpicture .sidebar .tv-icon {
+  transition:
+    transform 0.18s var(--ease-spring),
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+html.platform-bigpicture .sidebar .tv-icon:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+html.platform-bigpicture .sidebar .tv-icon[data-spatial-focus],
+html.platform-bigpicture .sidebar .tv-icon:focus-visible {
+  transform: scale(1.06);
+}
+html.platform-bigpicture .sidebar .tv-avatar {
+  transition:
+    transform 0.18s var(--ease-spring),
+    border-color 0.18s ease;
+}
+html.platform-bigpicture .sidebar .tv-avatar[data-spatial-focus],
+html.platform-bigpicture .sidebar .tv-avatar:focus-visible {
+  transform: scale(1.06);
+}
+
+/* Now-playing marker in the title bar: plain text + equalizer bars, no pill
+   background. Focus highlights it with the same bottom underline as tabs. */
+html.platform-bigpicture .sidebar .tv-now {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  max-width: 240px;
+  padding: 0 10px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 10px 10px 0 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    color 0.18s ease,
+    border-color 0.18s ease;
+}
+html.platform-bigpicture .sidebar .tv-now:hover {
+  background: transparent;
+  color: #fff;
+}
+html.platform-bigpicture .sidebar .tv-now[data-spatial-focus],
+html.platform-bigpicture .sidebar .tv-now:focus-visible {
+  background: transparent !important;
+  color: #fff !important;
+  border-color: transparent !important;
+  border-bottom-color: var(--tv-focus) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.tv-now-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tv-now-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  flex: none;
+}
+.tv-now-eq i {
+  display: block;
+  width: 2px;
+  height: 40%;
+  border-radius: 2px;
+  background: var(--accent);
+  animation: bp-eq 0.9s ease-in-out infinite;
+}
+.tv-now-eq i:nth-child(1) {
+  animation-delay: -0.2s;
+}
+.tv-now-eq i:nth-child(2) {
+  animation-delay: -0.45s;
+}
+.tv-now-eq i:nth-child(3) {
+  animation-delay: -0.7s;
+}
+.tv-now-eq.paused i {
+  animation-play-state: paused;
+  opacity: 0.55;
+}
+@keyframes bp-eq {
+  0%,
+  100% {
+    height: 25%;
+  }
+  50% {
+    height: 100%;
+  }
+}
+
+/* Big Picture never shows toast banners: actions report through the compact
+   top-right FeedbackPulse icon instead (see stores/ui.ts). */
+html.platform-bigpicture .toasts {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------- hint bar */
+
+.bp-hints {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 45;
+  height: var(--bp-hint-h, 44px);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 0 24px;
+  background: rgba(5, 7, 12, 0.94);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 13px;
+  user-select: none;
+  pointer-events: none;
+}
+.bp-hints-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.48);
+}
+.bp-hints-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.bp-hints-gamepad .bp-hints-dot {
+  background: var(--success);
+}
+.bp-hints-mouse .bp-hints-dot {
+  background: #8c90a3;
+}
+.bp-hints-list {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 18px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.bp-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+}
+.bp-keys {
+  display: inline-flex;
+  gap: 4px;
+}
+.bp-hint kbd,
+.qa-foot kbd,
+.osk-foot kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 25px;
+  padding: 0 7px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.32);
+  color: #fff;
+  font: 700 11px/1 var(--font);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.bp-hint-label {
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 500;
+}
+@media (max-width: 1100px) {
+  .bp-hints {
+    padding: 0 16px;
+    gap: 10px;
+  }
+  .bp-hints-list {
+    gap: 11px;
+  }
+  .bp-hints-mode {
+    display: none;
+  }
+  .bp-hint-label {
+    font-size: 11.5px;
+  }
+}
+
+/* ------------------------------------------------------- focus & motion */
+
+/* Scrollable rails/grids: keep focused cards clear of the scrollport edge so
+   their subtle scale never clips (scrollIntoView honours scroll-margin). */
+html.platform-bigpicture a[href],
+html.platform-bigpicture button,
+html.platform-bigpicture input,
+html.platform-bigpicture select,
+html.platform-bigpicture textarea,
+html.platform-bigpicture [tabindex],
+html.platform-bigpicture [role="button"],
+html.platform-bigpicture [role="link"],
+html.platform-bigpicture [role="tab"],
+html.platform-bigpicture [role="switch"] {
+  scroll-margin: 18px;
+}
+
+html.platform-bigpicture .hm-card,
+html.platform-bigpicture .media-card,
+html.platform-bigpicture .wide-card {
+  will-change: transform;
+  transition:
+    transform 0.24s var(--ease-spring),
+    background-color 0.18s ease,
+    color 0.18s ease,
+    opacity 0.2s ease;
+}
+html.platform-bigpicture .hm-strip .hm-card[data-spatial-focus],
+html.platform-bigpicture .hm-strip .hm-card:focus-visible {
+  transform: scale(1.012) !important;
+  z-index: 3;
+}
+html.platform-bigpicture .media-card[data-spatial-focus],
+html.platform-bigpicture .media-card:focus-visible {
+  transform: scale(1.03) !important;
+  z-index: 3;
+}
+html.platform-bigpicture .wide-card[data-spatial-focus],
+html.platform-bigpicture .wide-card:focus-visible {
+  transform: scale(1.02) !important;
+  z-index: 3;
+}
+
+/* Poster cards: a yellow plate with the poster inside and dark caption text
+   (focus color/ink come from the global Big Picture rule). */
+html.platform-bigpicture .media-card {
+  padding: 6px 6px 8px;
+  gap: 6px;
+  border-radius: 16px;
+}
+html.platform-bigpicture .media-card .art {
+  border-radius: 10px;
+}
+html.platform-bigpicture .media-card:hover {
+  transform: translateY(-2px);
+}
+html.platform-bigpicture .media-card[data-spatial-focus] .art,
+html.platform-bigpicture .media-card:focus-visible .art {
+  border-color: rgba(21, 17, 5, 0.28) !important;
+}
+html.platform-bigpicture .media-card[data-spatial-focus] .sub,
+html.platform-bigpicture .media-card:focus-visible .sub {
+  color: rgba(21, 17, 5, 0.68) !important;
+}
+/* Rounded plates for the large focused cards and tabs. */
+html.platform-bigpicture .media-card {
+  border-radius: 16px;
+}
+html.platform-bigpicture .lib-card {
+  border-radius: 16px;
+}
+html.platform-bigpicture .tv-settings-tab,
+html.platform-bigpicture .tv-dock-tab,
+html.platform-bigpicture .season-tab,
+html.platform-bigpicture .tab,
+html.platform-bigpicture .chip,
+html.platform-bigpicture .sidebar .tv-link {
+  border-radius: 10px;
+}
+html.platform-bigpicture .sidebar .tv-link {
+  padding: 10px 12px 8px;
+}
+
+/* Poster quality badge (4K / Full HD / HD / SD): readable from the couch. */
+html.platform-bigpicture .quality-badge {
+  top: 10px;
+  right: 10px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: clamp(10.5px, calc(var(--bp-vh, 820px) * 0.016), 14px);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+html.platform-bigpicture .more-art .quality-badge {
+  right: auto;
+  left: 8px;
+  top: 8px;
+}
+
+/* Spinner used inside primary buttons / player (buffering music, shuffle-all) */
+.bp-spinner {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+  border: 2.5px solid currentColor;
+  border-top-color: transparent;
+  animation: bp-spin 0.8s linear infinite;
+  box-sizing: border-box;
+}
+@keyframes bp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+html.platform-bigpicture .player-bar .play-btn .bp-spinner {
+  width: 20px;
+  height: 20px;
+}
+/* The progress tint inside focused primary buttons must not cover the inset
+   focus ring (e.g. "Продолжить" on Home with watching progress). */
+html.platform-bigpicture .hm-play[data-spatial-focus] .hm-play-fill,
+html.platform-bigpicture .hm-play:focus-visible .hm-play-fill,
+html.platform-bigpicture .hero-play[data-spatial-focus] .hero-play-fill,
+html.platform-bigpicture .hero-play:focus-visible .hero-play-fill {
+  background: rgba(21, 17, 5, 0.1) !important;
+}
+
+/* Episode/track focus plate: the yellow card wraps art + caption; the play
+   badge, progress bar and "watched" tags flip to dark-ink contrast. */
+html.platform-bigpicture .episode-main[data-spatial-focus],
+html.platform-bigpicture .episode-main:focus-visible,
+html.platform-bigpicture .track-main[data-spatial-focus],
+html.platform-bigpicture .track-main:focus-visible {
+  border-radius: 14px;
+}
+html.platform-bigpicture .episode-main[data-spatial-focus] .episode-play,
+html.platform-bigpicture .episode-main:focus-visible .episode-play {
+  background: #151105;
+  color: #f5c518;
+}
+html.platform-bigpicture .episode-main[data-spatial-focus] .episode-progress,
+html.platform-bigpicture .episode-main:focus-visible .episode-progress {
+  background: rgba(21, 17, 5, 0.28);
+}
+html.platform-bigpicture .episode-main[data-spatial-focus] .episode-progress i,
+html.platform-bigpicture .episode-main:focus-visible .episode-progress i {
+  background: #151105;
+}
+html.platform-bigpicture .episode-main[data-spatial-focus] .ep-watched,
+html.platform-bigpicture .episode-main:focus-visible .ep-watched {
+  color: #151105 !important;
+  font-weight: 700;
+}
+html.platform-bigpicture .track-main[data-spatial-focus] .track-dur,
+html.platform-bigpicture .track-main:focus-visible .track-dur,
+html.platform-bigpicture .track-main[data-spatial-focus] .track-num,
+html.platform-bigpicture .track-main:focus-visible .track-num,
+html.platform-bigpicture .track-main[data-spatial-focus] .track-sub,
+html.platform-bigpicture .track-main:focus-visible .track-sub {
+  color: rgba(21, 17, 5, 0.7) !important;
+}
+
+/* Focused Home catalog card: the whole expanded plate is the yellow button —
+   dark text, inverse (dark) primary pill and favorite badge on yellow. */
+html.platform-bigpicture .hm-card[data-spatial-focus],
+html.platform-bigpicture .hm-card:focus-visible {
+  border-color: var(--hm-yellow, #f5c518) !important;
+}
+html.platform-bigpicture .hm-card[data-spatial-focus] .hm-info-eyebrow,
+html.platform-bigpicture .hm-card:focus-visible .hm-info-eyebrow {
+  color: rgba(21, 17, 5, 0.72) !important;
+}
+html.platform-bigpicture .hm-card[data-spatial-focus] .hm-info-overview,
+html.platform-bigpicture .hm-card:focus-visible .hm-info-overview {
+  color: rgba(21, 17, 5, 0.82) !important;
+}
+html.platform-bigpicture .hm-card[data-spatial-focus] .hm-info-genres,
+html.platform-bigpicture .hm-card:focus-visible .hm-info-genres {
+  color: rgba(21, 17, 5, 0.66) !important;
+}
+html.platform-bigpicture .hm-card[data-spatial-focus] .hm-info-stat-label,
+html.platform-bigpicture .hm-card:focus-visible .hm-info-stat-label {
+  color: rgba(21, 17, 5, 0.6) !important;
+}
+html.platform-bigpicture .hm-card[data-spatial-focus] .hm-info-cta,
+html.platform-bigpicture .hm-card:focus-visible .hm-info-cta {
+  background: #151105 !important;
+  border-color: #151105 !important;
+  color: #f5c518 !important;
+}
+html.platform-bigpicture .hm-card[data-spatial-focus] .hm-info-cta *,
+html.platform-bigpicture .hm-card:focus-visible .hm-info-cta * {
+  color: #f5c518 !important;
+}
+html.platform-bigpicture .hm-card[data-spatial-focus] .hm-info-cta .hm-info-resume,
+html.platform-bigpicture .hm-card:focus-visible .hm-info-cta .hm-info-resume {
+  color: rgba(245, 197, 24, 0.78) !important;
+}
+html.platform-bigpicture .hm-card[data-spatial-focus] .hm-info-cta .hm-info-sep,
+html.platform-bigpicture .hm-card:focus-visible .hm-info-cta .hm-info-sep {
+  color: rgba(245, 197, 24, 0.45) !important;
+}
+html.platform-bigpicture .hm-card[data-spatial-focus] .hm-info-fav,
+html.platform-bigpicture .hm-card:focus-visible .hm-info-fav {
+  background: #151105 !important;
+  color: #f5c518 !important;
+}
+/* On a focused yellow card the quality badge switches to the accent plate
+   with dark ink (instead of a dark plate with inherited dark text). */
+html.platform-bigpicture .hm-card[data-spatial-focus] .quality-badge,
+html.platform-bigpicture .hm-card:focus-visible .quality-badge,
+html.platform-bigpicture .lib-card[data-spatial-focus] .quality-badge,
+html.platform-bigpicture .lib-card:focus-visible .quality-badge,
+html.platform-bigpicture .media-card[data-spatial-focus] .quality-badge,
+html.platform-bigpicture .media-card:focus-visible .quality-badge,
+html.platform-bigpicture .more-card[data-spatial-focus] .quality-badge,
+html.platform-bigpicture .more-card:focus-visible .quality-badge {
+  background: var(--tv-focus) !important;
+  border-color: rgba(21, 17, 5, 0.45) !important;
+  color: var(--accent-ink) !important;
+}
+
+html.platform-bigpicture .btn,
+html.platform-bigpicture .hm-play,
+html.platform-bigpicture .hm-fav,
+html.platform-bigpicture .glass-btn,
+html.platform-bigpicture .action-btn,
+html.platform-bigpicture .tv-settings-tab,
+html.platform-bigpicture .tv-dock-tab,
+html.platform-bigpicture .qa-ctl,
+html.platform-bigpicture .qa-row,
+html.platform-bigpicture .qa-close,
+html.platform-bigpicture .osk-key,
+html.platform-bigpicture .osk-close,
+html.platform-bigpicture .bp-toggle-row,
+html.platform-bigpicture .tv-menu-item {
+  transition:
+    transform 0.18s var(--ease-spring),
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    opacity 0.18s ease;
+}
+html.platform-bigpicture .btn[data-spatial-focus],
+html.platform-bigpicture .btn:focus-visible {
+  transform: scale(1.025);
+}
+html.platform-bigpicture .hm-play[data-spatial-focus],
+html.platform-bigpicture .hm-play:focus-visible {
+  transform: scale(1.03);
+}
+html.platform-bigpicture .hm-fav[data-spatial-focus],
+html.platform-bigpicture .hm-fav:focus-visible,
+html.platform-bigpicture .glass-btn[data-spatial-focus],
+html.platform-bigpicture .glass-btn:focus-visible,
+html.platform-bigpicture .action-btn[data-spatial-focus],
+html.platform-bigpicture .action-btn:focus-visible,
+html.platform-bigpicture .qa-close[data-spatial-focus],
+html.platform-bigpicture .qa-close:focus-visible,
+html.platform-bigpicture .osk-close[data-spatial-focus],
+html.platform-bigpicture .osk-close:focus-visible,
+html.platform-bigpicture .qa-ctl[data-spatial-focus],
+html.platform-bigpicture .qa-ctl:focus-visible {
+  transform: scale(1.05);
+}
+/* Controls that are already yellow (primary actions, active season/chip,
+   favorite "on", "Отмечено") still need a visible focus step: brighter fill
+   plus an inner dark ring that reads as a rounded button frame. */
+html.platform-bigpicture .btn.primary[data-spatial-focus],
+html.platform-bigpicture .btn.primary:focus-visible,
+html.platform-bigpicture .hm-play[data-spatial-focus],
+html.platform-bigpicture .hm-play:focus-visible,
+html.platform-bigpicture .hero-play[data-spatial-focus],
+html.platform-bigpicture .hero-play:focus-visible,
+html.platform-bigpicture .qa-ctl-main[data-spatial-focus],
+html.platform-bigpicture .qa-ctl-main:focus-visible,
+html.platform-bigpicture .osk-key.osk-action-primary[data-spatial-focus],
+html.platform-bigpicture .osk-key.osk-action-primary:focus-visible,
+html.platform-bigpicture .vp-bigplay[data-spatial-focus],
+html.platform-bigpicture .vp-bigplay:focus-visible,
+html.platform-bigpicture .vp-play[data-spatial-focus],
+html.platform-bigpicture .vp-play:focus-visible,
+html.platform-bigpicture .player-bar .play-btn[data-spatial-focus],
+html.platform-bigpicture .player-bar .play-btn:focus-visible,
+html.platform-bigpicture .hm-fav.on[data-spatial-focus],
+html.platform-bigpicture .hm-fav.on:focus-visible,
+html.platform-bigpicture .tv-hero-fav.on[data-spatial-focus],
+html.platform-bigpicture .tv-hero-fav.on:focus-visible,
+html.platform-bigpicture .season-tab.active[data-spatial-focus],
+html.platform-bigpicture .season-tab.active:focus-visible,
+html.platform-bigpicture .chip.active[data-spatial-focus],
+html.platform-bigpicture .chip.active:focus-visible,
+html.platform-bigpicture .tab.active[data-spatial-focus],
+html.platform-bigpicture .tab.active:focus-visible,
+html.platform-bigpicture .action-btn.active[data-spatial-focus],
+html.platform-bigpicture .action-btn.active:focus-visible {
+  background: #ffdc5e !important;
+  box-shadow: inset 0 0 0 3px #151105 !important;
+  color: #151105 !important;
+}
+/* Avatars are fully covered by their image: shrink it a little on focus so
+   the yellow plate shows as a bright halo. */
+html.platform-bigpicture .sidebar .tv-avatar[data-spatial-focus],
+html.platform-bigpicture .sidebar .tv-avatar:focus-visible {
+  padding: 3px !important;
+  border-color: transparent !important;
+  background: var(--tv-focus) !important;
+}
+html.platform-bigpicture .sidebar .tv-avatar[data-spatial-focus] img,
+html.platform-bigpicture .sidebar .tv-avatar:focus-visible img {
+  border-radius: 50%;
+}
+/* Checkbox rows: highlight the whole label plate on focus rather than
+   painting the tiny native square. */
+html.platform-bigpicture .checkbox:has(input:focus-visible),
+html.platform-bigpicture .checkbox:has(input[data-spatial-focus]) {
+  padding: 3px 8px;
+  margin: -3px -8px;
+  border-radius: 9px;
+  background: var(--tv-focus) !important;
+  color: var(--accent-ink) !important;
+}
+html.platform-bigpicture input[type='checkbox']:focus-visible,
+html.platform-bigpicture input[type='checkbox'][data-spatial-focus],
+html.platform-bigpicture input[type='radio']:focus-visible,
+html.platform-bigpicture input[type='radio'][data-spatial-focus] {
+  background: transparent !important;
+  color: inherit !important;
+  box-shadow: none !important;
+}
+/* Poster-like cards in «В ролях» / «Похожее» get breathing room so the yellow
+   focus plate doesn't hug the artwork. */
+html.platform-bigpicture .cast-member,
+html.platform-bigpicture .more-card {
+  border-radius: 14px;
+}
+html.platform-bigpicture .cast-member .cast-avatar,
+html.platform-bigpicture .more-card .more-art {
+  border-radius: 10px;
+}
+/* Tabs keep a compact rounded shape when focused; the global rule supplies
+   the yellow fill + dark ink, so only the geometry is adjusted here. */
+html.platform-bigpicture .tab,
+html.platform-bigpicture .chip,
+html.platform-bigpicture .season-tab,
+html.platform-bigpicture .tv-settings-tab,
+html.platform-bigpicture .tv-dock-tab {
+  transition:
+    transform 0.18s var(--ease-spring),
+    background-color 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+/* ------------------------------------------------------------ Quick Access */
+
+.quick-access {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(2, 4, 8, 0.64);
+}
+.qa-panel {
+  width: min(460px, 100vw);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #0a0d15;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.qa-enter-active,
+.qa-leave-active {
+  transition: opacity 0.2s ease;
+}
+.qa-enter-active .qa-panel,
+.qa-leave-active .qa-panel {
+  transition: transform 0.28s var(--ease-out);
+}
+.qa-enter-from,
+.qa-leave-to {
+  opacity: 0;
+}
+.qa-enter-from .qa-panel,
+.qa-leave-to .qa-panel {
+  transform: translateX(56px);
+}
+.qa-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 10px;
+}
+/* On desktop the native frameless window controls float in the panel's top
+   right corner: start the header below them so the title and close button
+   use the full panel width instead of squeezing around the controls. */
+html.platform-desktop .qa-head {
+  padding-top: 76px;
+}
+.qa-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+.qa-close {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.055);
+  color: #fff;
+}
+.qa-close:hover {
+  background: rgba(255, 255, 255, 0.11);
+}
+.qa-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 2px 18px 16px;
+}
+.qa-section {
+  display: flex;
+  flex-direction: column;
+}
+.qa-label {
+  margin-bottom: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.46);
+}
+.qa-now {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.qa-art {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #171b27;
+  color: rgba(255, 255, 255, 0.72);
+}
+.qa-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.qa-art.audio img {
+  object-fit: cover;
+}
+.qa-now-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.qa-now-copy b {
+  font-size: 14.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qa-now-copy > span {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qa-progress {
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.qa-progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+.qa-progress.buffering i {
+  width: 35% !important;
+  animation: qa-buffer 1.1s ease-in-out infinite alternate;
+}
+@keyframes qa-buffer {
+  from {
+    transform: translateX(-30%);
+  }
+  to {
+    transform: translateX(220%);
+  }
+}
+.qa-times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3px;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.45);
+}
+/* Same circular control family as the mini player + header icon buttons. */
+.qa-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+.qa-ctl {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.055);
+  color: #fff;
+}
+.qa-ctl:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.qa-ctl:disabled {
+  opacity: 0.35;
+}
+.qa-ctl-main {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: none;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.qa-ctl-main:hover {
+  background: var(--accent-strong);
+}
+.qa-ctl-mute {
+  margin-left: auto;
+}
+.qa-ctl-sleep {
+  width: auto;
+  min-width: 38px;
+  padding: 0 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.qa-ctl-sleep.active {
+  border-color: rgba(245, 197, 24, 0.55);
+  background: rgba(245, 197, 24, 0.12);
+  color: var(--accent);
+}
+.qa-ctl-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.qa-sleep-pop {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+}
+.qa-sleep-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+.qa-sleep-remaining {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+.qa-sleep-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.qa-sleep-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.045);
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.qa-sleep-option.active {
+  background: rgba(245, 197, 24, 0.16);
+  border-color: rgba(245, 197, 24, 0.6);
+  color: #fff;
+}
+.qa-sleep-cancel {
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 90, 120, 0.35);
+  background: rgba(255, 90, 120, 0.08);
+  color: #ff9fb1;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.qa-chip {
+  height: 38px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.qa-chip:hover {
+  background: rgba(255, 255, 255, 0.11);
+}
+.qa-volume-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.qa-volume-row .qa-volume.range {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.qa-volume.range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--accent) 0 var(--p, 0%),
+    rgba(255, 255, 255, 0.18) var(--p, 0%) 100%
+  );
+}
+.qa-volume.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.qa-volume-row .qa-volume {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.qa-volume-val {
+  width: 40px;
+  flex: none;
+  text-align: right;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.6);
+}
+.qa-empty {
+  margin: 0;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.5);
+}
+.qa-foot,
+.osk-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.52);
+  font-size: 11.5px;
+}
+.qa-foot span,
+.osk-foot span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.qa-foot kbd,
+.osk-foot kbd {
+  min-width: 23px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 10.5px;
+}
+.osk-foot {
+  padding: clamp(8px, calc(var(--bp-vh, 100vh) * 0.014), 14px)
+    clamp(4px, calc(var(--bp-vw, 100vw) * 0.006), 10px) 0;
+  font-size: clamp(12px, calc(var(--bp-vh, 100vh) * 0.02), 18px);
+}
+.osk-foot kbd {
+  min-width: clamp(26px, calc(var(--bp-vh, 100vh) * 0.04), 40px);
+  height: clamp(26px, calc(var(--bp-vh, 100vh) * 0.04), 40px);
+  padding: 0 9px;
+  border-radius: 9px;
+  font-size: clamp(11px, calc(var(--bp-vh, 100vh) * 0.018), 16px);
+}
+
+/* Shared panel rows & switches (Quick Access + Settings → Интерфейс) */
+
+.qa-row,
+.bp-toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  background: rgba(255, 255, 255, 0.035);
+  color: #fff;
+  text-align: left;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 550;
+}
+.qa-row + .qa-row,
+.bp-toggle-row + .bp-toggle-row,
+.qa-section .qa-label + .bp-toggle-row + .bp-toggle-row {
+  margin-top: 6px;
+}
+.qa-row:hover,
+.bp-toggle-row:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+html.platform-bigpicture .qa-row[data-spatial-focus],
+html.platform-bigpicture .qa-row:focus-visible,
+html.platform-bigpicture .bp-toggle-row[data-spatial-focus],
+html.platform-bigpicture .bp-toggle-row:focus-visible {
+  border-color: transparent !important;
+}
+html.platform-bigpicture .qa-row[data-spatial-focus],
+html.platform-bigpicture .qa-row:focus-visible {
+  transform: scale(1.015);
+}
+/* On a yellow focused row the icon plate and switch need dark-ink contrast. */
+html.platform-bigpicture .qa-row[data-spatial-focus] .qa-row-icon,
+html.platform-bigpicture .qa-row:focus-visible .qa-row-icon,
+html.platform-bigpicture .bp-toggle-row[data-spatial-focus] .bp-toggle-icon,
+html.platform-bigpicture .bp-toggle-row:focus-visible .bp-toggle-icon {
+  background: rgba(21, 17, 5, 0.16) !important;
+}
+html.platform-bigpicture .bp-toggle-row[data-spatial-focus] .bp-switch,
+html.platform-bigpicture .bp-toggle-row:focus-visible .bp-switch {
+  background: rgba(21, 17, 5, 0.28) !important;
+}
+html.platform-bigpicture .bp-toggle-row[data-spatial-focus] .bp-switch.on,
+html.platform-bigpicture .bp-toggle-row:focus-visible .bp-switch.on {
+  background: #151105 !important;
+}
+html.platform-bigpicture .bp-toggle-row[data-spatial-focus] .bp-switch.on i,
+html.platform-bigpicture .bp-toggle-row:focus-visible .bp-switch.on i {
+  background: #f5c518 !important;
+}
+html.platform-bigpicture .bp-toggle-row[data-spatial-focus] .bp-switch i,
+html.platform-bigpicture .bp-toggle-row:focus-visible .bp-switch i {
+  background: #fff !important;
+}
+html.platform-bigpicture .bp-toggle-row[data-spatial-focus] .bp-switch.on i,
+html.platform-bigpicture .bp-toggle-row:focus-visible .bp-switch.on i {
+  background: #f5c518 !important;
+}
+.qa-row:disabled {
+  opacity: 0.5;
+}
+/* Quick menu rows are single-line and compact (same height as the player's
+   control row); settings toggles keep their two-line layout. */
+.qa-row {
+  min-height: 46px;
+  padding: 6px 10px;
+  gap: 10px;
+  border-radius: 12px;
+}
+.qa-row .bp-toggle-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+.bp-toggle-icon {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.9);
+}
+.bp-toggle-copy,
+.qa-row-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.bp-toggle-copy b,
+.qa-row-copy b {
+  font-size: 14px;
+  font-weight: 650;
+  color: #fff;
+}
+.bp-toggle-copy small,
+.qa-row-copy small {
+  font-size: 11.5px;
+  line-height: 1.25;
+  color: rgba(255, 255, 255, 0.5);
+}
+.bp-switch {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  flex: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  transition: background-color 0.18s ease;
+}
+.bp-switch i {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition:
+    transform 0.22s var(--ease-spring),
+    background-color 0.18s ease;
+}
+.bp-switch.on {
+  background: var(--accent);
+}
+.bp-switch.on i {
+  transform: translateX(18px);
+  background: var(--accent-ink);
+}
+.bp-pref-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 720px;
+}
+.bp-choice-title {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.46);
+}
+.bp-choice-mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  color: transparent;
+}
+.bp-choice-mark.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+html.platform-bigpicture .bp-toggle-row[data-spatial-focus] .bp-choice-mark,
+html.platform-bigpicture .bp-toggle-row:focus-visible .bp-choice-mark {
+  border-color: rgba(21, 17, 5, 0.7) !important;
+  color: transparent;
+}
+html.platform-bigpicture .bp-toggle-row[data-spatial-focus] .bp-choice-mark.on,
+html.platform-bigpicture .bp-toggle-row:focus-visible .bp-choice-mark.on {
+  background: #151105 !important;
+  border-color: #151105 !important;
+  color: #f5c518 !important;
+}
+
+/* ------------------------------------------------------ on-screen keyboard */
+
+/* Sized against the logical viewport so the keyboard stays readable from the
+   couch on a 34" / 4K display, not just on a 13" laptop. */
+.osk {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(2, 4, 8, 0.78);
+}
+.osk-panel {
+  width: min(calc(var(--bp-vw, 100vw) * 0.93), 1900px);
+  max-height: calc(var(--bp-vh, 100vh) - 24px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, calc(var(--bp-vh, 100vh) * 0.015), 16px);
+  padding: clamp(14px, calc(var(--bp-vh, 100vh) * 0.026), 28px)
+    clamp(16px, calc(var(--bp-vw, 100vw) * 0.016), 36px)
+    clamp(10px, calc(var(--bp-vh, 100vh) * 0.016), 18px);
+  border-radius: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #0d1019;
+  color: #fff;
+  animation: osk-in 0.22s var(--ease-out);
+}
+@keyframes osk-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.osk-head {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, calc(var(--bp-vw, 100vw) * 0.012), 22px);
+  flex: none;
+}
+.osk-head-copy {
+  flex: none;
+  max-width: 34%;
+}
+.osk-eyebrow {
+  display: block;
+  font-size: clamp(11px, calc(var(--bp-vh, 100vh) * 0.018), 17px);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.osk-head h2 {
+  margin: 3px 0 0;
+  font-size: clamp(20px, calc(var(--bp-vh, 100vh) * 0.036), 34px);
+  font-weight: 700;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.osk-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: clamp(48px, calc(var(--bp-vh, 100vh) * 0.082), 76px);
+  display: flex;
+  align-items: center;
+  padding: 0 clamp(14px, calc(var(--bp-vw, 100vw) * 0.012), 22px);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(245, 197, 24, 0.4);
+  font-size: clamp(20px, calc(var(--bp-vh, 100vh) * 0.036), 34px);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.osk-value.empty {
+  color: rgba(255, 255, 255, 0.35);
+  font-weight: 500;
+}
+.osk-close {
+  width: clamp(44px, calc(var(--bp-vh, 100vh) * 0.078), 68px);
+  height: clamp(44px, calc(var(--bp-vh, 100vh) * 0.078), 68px);
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+}
+.osk-keys {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, calc(var(--bp-vh, 100vh) * 0.011), 12px);
+  min-height: 0;
+  flex: 1 1 auto;
+}
+.osk-row {
+  display: flex;
+  gap: clamp(6px, calc(var(--bp-vw, 100vw) * 0.005), 14px);
+  align-items: stretch;
+  flex: 1 1 0;
+}
+.osk-key {
+  flex: 1 1 0;
+  min-width: 0;
+  height: clamp(54px, calc(var(--bp-vh, 100vh) * 0.12), 106px);
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: clamp(10px, calc(var(--bp-vh, 100vh) * 0.018), 18px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.07);
+  color: #f4f5f9;
+  font-size: clamp(22px, calc(var(--bp-vh, 100vh) * 0.046), 42px);
+  font-weight: 650;
+  line-height: 1;
+}
+.osk-key:hover {
+  background: rgba(255, 255, 255, 0.11);
+}
+.osk-key-symbol {
+  font-size: clamp(19px, calc(var(--bp-vh, 100vh) * 0.038), 34px);
+  color: rgba(255, 255, 255, 0.86);
+}
+.osk-row-actions .osk-action {
+  flex: 1.35 1 0;
+  height: clamp(52px, calc(var(--bp-vh, 100vh) * 0.108), 96px);
+  font-size: clamp(15px, calc(var(--bp-vh, 100vh) * 0.026), 24px);
+  font-weight: 650;
+}
+.osk-row-actions .osk-action-space {
+  flex: 2.6 1 0;
+}
+.osk-row-actions .osk-action-primary {
+  flex: 1.5 1 0;
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-ink);
+  font-weight: 750;
+}
+.osk-row-actions .osk-action-cancel {
+  flex: 1 1 0;
+  color: rgba(255, 255, 255, 0.72);
+}
+html.platform-bigpicture .osk-key[data-spatial-focus],
+html.platform-bigpicture .osk-key:focus-visible {
+  transform: scale(1.05);
+  z-index: 2;
+}
+html.platform-bigpicture .osk-key.osk-action-primary[data-spatial-focus],
+html.platform-bigpicture .osk-key.osk-action-primary:focus-visible {
+  background: #ffdc5e !important;
+}
+
+/* Compact logical canvases (Android TV 960×540 CSS px and narrow desktop
+   windows): all eight tabs plus the three utility buttons must fit without
+   scrolling the tab row under the action icons. */
+@media (max-width: 1180px) {
+  html.platform-bigpicture .sidebar .tv-bar {
+    gap: 8px;
+    padding: 0 16px;
+  }
+  html.platform-bigpicture .sidebar .tv-bar .tv-links {
+    gap: 4px;
+  }
+  html.platform-bigpicture .sidebar .tv-bar .tv-link {
+    padding: 10px 8px 8px;
+    font-size: 12px;
+    letter-spacing: 0.045em;
+  }
+  html.platform-bigpicture .sidebar .tv-bar .tv-actions {
+    gap: 4px;
+  }
+  html.platform-bigpicture .sidebar .tv-bar .tv-icon,
+  html.platform-bigpicture .sidebar .tv-bar .tv-avatar {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+/* --------------------------------------------------------- reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .qa-enter-active,
+  .qa-leave-active,
+  .qa-enter-active .qa-panel,
+  .qa-leave-active .qa-panel {
+    transition: none;
+  }
+  .osk-panel {
+    animation: none;
+  }
+  .tv-now-eq i {
+    animation: none;
+    height: 70%;
+  }
+  .qa-progress.buffering i {
+    animation: none;
+    width: 100% !important;
+  }
+  .bp-spinner {
+    animation-duration: 1.8s;
+  }
+  .bp-choice-mark,
+  .qa-ctl,
+  .qa-close {
+    transition: none;
+  }
+}

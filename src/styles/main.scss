@@ -1,0 +1,2267 @@
+@use './bigpicture';
+
+:root {
+  /* Vesper flat design system — based on the home screen concept. */
+  --bg: #07090f;
+  --bg-elev: #10131c;
+  --bg-elev-2: #171b27;
+  --surface: rgba(255, 255, 255, 0.055);
+  --surface-hover: rgba(255, 255, 255, 0.1);
+  --border: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --text: #f5f5f8;
+  --text-dim: #c2c4d0;
+  --muted: #8c90a3;
+  --accent: #f5c518;
+  --accent-strong: #ffd84a;
+  --accent-soft: rgba(245, 197, 24, 0.14);
+  --accent-ink: #151105;
+  --accent-2: #f5c518;
+  --danger: #ff5c7a;
+  --warning: #ffb454;
+  --success: #4ade80;
+  --radius-s: 8px;
+  --radius-m: 12px;
+  --radius-l: 14px;
+  --radius-pill: 999px;
+  --shadow: 0 0 0 transparent;
+  --sidebar-w: 228px;
+  --player-h: 86px;
+  --tv-focus: #f5c518;
+  --target-min: 44px;
+  /* Horizontal space taken by floating titlebar items at the window corners. */
+  --wc-left-inset: 0px;
+  --wc-right-inset: 0px;
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --mono: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  --accent-rgb: 245, 197, 24;
+  --accent-2-rgb: 245, 197, 24;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.35, 0.64, 1);
+  --dur-fast: 0.16s;
+  --dur: 0.22s;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+/* Desktop frameless window: the custom titlebar is an overlay integrated into
+   the window corners (no reserved bar strip). Inset variables keep header
+   content clear of the controls/logo; mobile/TV use native system chrome. */
+html.platform-desktop.platform-macos {
+  --wc-left-inset: 92px;
+  --wc-right-inset: 116px;
+}
+html.platform-desktop.platform-windows,
+html.platform-desktop.platform-linux {
+  --wc-left-inset: 104px;
+  --wc-right-inset: 124px;
+}
+html.wc-fullscreen {
+  --wc-left-inset: 0px;
+  --wc-right-inset: 0px;
+}
+
+/* Keep the root opaque outside cinema mode: the Tauri window is transparent
+   (required for the embedded libmpv layer), so the page itself must paint the
+   app background to avoid desktop bleed during resize/repaint. */
+html {
+  background: var(--bg);
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+#app {
+  background: var(--bg);
+}
+
+/* While the in-window video player overlay is open AND the picture is live,
+   the page must be transparent so the native libmpv layer shows through.
+   Until the first frame is ready the page stays opaque (no desktop flash). */
+html.vesper-cinema.vesper-video-live,
+html.vesper-cinema.vesper-video-live body,
+html.vesper-cinema.vesper-video-live #app {
+  background: transparent !important;
+}
+/* Cinema mode keeps the integrated window controls visible without any
+   backplate/panel behind them. */
+html.vesper-cinema .wc-controls {
+  background: transparent;
+  border-bottom-right-radius: 0;
+}
+html.vesper-cinema .wc-btn svg {
+  stroke-width: 1.35;
+}
+html.vesper-cinema .wc-btn:hover {
+  background: transparent;
+  color: #fff;
+}
+html.vesper-cinema .wc-btn:active {
+  background: transparent;
+  opacity: 0.7;
+}
+html.vesper-cinema .wc-btn.close:hover {
+  background: transparent;
+  color: #ff7a85;
+}
+
+/* Full-screen content hand-off scenes sit above the player overlay; hide its
+   controls until the glass scene finishes so they never peek through the
+   liquid droplet. */
+html.vesper-handoff-in .vp,
+html.vesper-handoff-out .vp {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+/* D-pad / arrow-key / gamepad spatial navigation focus ring. Works on every
+   platform so keyboard and TV-remote navigation is always visible. */
+[data-spatial-focus] {
+  outline: 3px solid var(--tv-focus) !important;
+  outline-offset: 3px !important;
+}
+
+::selection {
+  background: rgba(245, 197, 24, 0.35);
+}
+
+/* Scrollbars: scrolling works everywhere, but indicators stay hidden on
+   desktop and mobile alike. `!important` keeps scoped component rules from
+   bringing thin/native scrollbars back. */
+* {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+*::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+*::-webkit-scrollbar-thumb,
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner {
+  display: none !important;
+  background: transparent !important;
+}
+
+/* ---------- shared primitives ---------- */
+
+/* One flat button primitive: solid surfaces, clear focus, no gradients/glow. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev-2);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.2;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) {
+  background: #202535;
+  border-color: var(--border-strong);
+}
+.btn:active:not(:disabled) {
+  background: #262c3e;
+}
+.btn:focus-visible {
+  outline: 3px solid var(--tv-focus);
+  outline-offset: 2px;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 750;
+}
+.btn.primary:hover:not(:disabled) {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+.btn.primary:active:not(:disabled) {
+  background: #d9ad10;
+  border-color: #d9ad10;
+}
+.btn.ghost {
+  background: transparent;
+  border-color: transparent;
+}
+.btn.ghost:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--border);
+}
+.btn.danger {
+  color: var(--danger);
+  border-color: rgba(255, 92, 122, 0.4);
+  background: rgba(255, 92, 122, 0.08);
+}
+.btn.danger:hover:not(:disabled) {
+  background: rgba(255, 92, 122, 0.18);
+  border-color: rgba(255, 92, 122, 0.55);
+}
+.btn.small {
+  min-height: 32px;
+  padding: 6px 11px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+.btn.icon {
+  padding: 0;
+  width: var(--target-min);
+  height: var(--target-min);
+  min-height: var(--target-min);
+}
+.btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+.input,
+.select,
+.textarea {
+  width: 100%;
+  min-height: var(--target-min);
+  background: #0c0f17;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+.input:focus,
+.select:focus,
+.textarea:focus {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.input::placeholder {
+  color: var(--muted);
+}
+.select {
+  appearance: auto;
+  padding-right: 12px;
+}
+.textarea {
+  resize: vertical;
+  min-height: 84px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.field > span {
+  font-size: 12.5px;
+  color: var(--text-dim);
+  font-weight: 550;
+}
+.hint {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.card {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  padding: 20px;
+  box-shadow: none;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  color: var(--text-dim);
+  cursor: pointer;
+  user-select: none;
+}
+.checkbox input {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+}
+.badge.ok {
+  color: var(--success);
+  border-color: rgba(74, 222, 128, 0.3);
+  background: rgba(74, 222, 128, 0.09);
+}
+.badge.warn {
+  color: var(--warning);
+  border-color: rgba(255, 180, 84, 0.3);
+  background: rgba(255, 180, 84, 0.09);
+}
+.badge.err {
+  color: var(--danger);
+  border-color: rgba(255, 92, 122, 0.3);
+  background: rgba(255, 92, 122, 0.09);
+}
+
+/* Video resolution badge over poster artwork (4K / Full HD / HD / SD) */
+.quality-badge {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  z-index: 4;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #0c0f17;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f4f5ff;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0.025em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.progress-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.25s linear;
+}
+.progress-track {
+  box-shadow: none;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  border-top-color: var(--accent-strong);
+  animation: spin 0.8s linear infinite;
+  flex: none;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 56px 20px;
+  text-align: center;
+  color: var(--muted);
+}
+.empty-state h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 17px;
+}
+
+.section-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+.section-title h2 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+.section-title .more {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* range inputs */
+input[type='range'] {
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.page {
+  padding: 26px 30px 140px;
+  max-width: 1500px;
+  margin: 0 auto;
+  min-height: 100%;
+}
+@keyframes fade-in {
+  from {
+    transform: translateY(4px);
+  }
+  to {
+    transform: none;
+  }
+}
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.page-header h1 {
+  margin: 0;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+}
+
+/* mobile / TV-friendly adjustments */
+@media (max-width: 860px) {
+  :root {
+    --sidebar-w: 64px;
+  }
+  .page {
+    padding: 18px 16px 170px;
+  }
+}
+
+
+/* ==========================================================================
+   Flat motion layer (calm, no blur/sheen/glow)
+   ========================================================================== */
+
+@keyframes eq-bounce {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+/* Route transitions (Home <-> other pages, and between pages) */
+.route-stage {
+  min-height: 100%;
+}
+.route-enter-active,
+.route-leave-active {
+  will-change: opacity, transform;
+  pointer-events: none;
+}
+.route-enter-active {
+  transition:
+    opacity 0.32s ease,
+    transform 0.4s var(--ease-out);
+}
+.route-leave-active {
+  transition:
+    opacity 0.18s ease,
+    transform 0.24s ease;
+}
+.route-enter-from {
+  opacity: 0;
+  transform: translateY(14px) scale(0.995);
+}
+.route-leave-to {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.995);
+}
+/* Home is a full-bleed canvas: it zooms slightly in/out while fading. */
+.route-stage.is-home-stage.route-enter-active {
+  transition:
+    opacity 0.38s ease,
+    transform 0.5s var(--ease-out);
+}
+.route-stage.is-home-stage.route-enter-from {
+  opacity: 0;
+  transform: scale(1.025);
+}
+.route-stage.is-home-stage.route-leave-active {
+  transition:
+    opacity 0.22s ease,
+    transform 0.28s ease;
+}
+.route-stage.is-home-stage.route-leave-to {
+  opacity: 0;
+  transform: scale(1.035);
+}
+
+/* Player bar slide-up */
+.playerbar-enter-active {
+  transition:
+    transform 0.45s var(--ease-out),
+    opacity 0.3s ease;
+}
+.playerbar-leave-active {
+  transition:
+    transform 0.22s ease,
+    opacity 0.2s ease;
+}
+.playerbar-enter-from,
+.playerbar-leave-to {
+  transform: translateY(102%);
+  opacity: 0;
+}
+
+/* Cinema overlay fade */
+.cinema-enter-active {
+  animation: cinema-in 0.45s var(--ease-out) both;
+}
+.cinema-leave-active {
+  animation: cinema-out 0.22s ease forwards;
+}
+@keyframes cinema-in {
+  from {
+    opacity: 0;
+    transform: scale(1.018);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes cinema-out {
+  to {
+    opacity: 0;
+    transform: scale(1.008);
+  }
+}
+
+/* Equalizer bars used by sidebar / remote / player bar */
+.eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+  flex: none;
+  color: var(--accent-2);
+}
+.eq i {
+  display: block;
+  width: 2.5px;
+  border-radius: 99px;
+  background: currentColor;
+  height: 55%;
+  opacity: 0.55;
+  transform-origin: bottom;
+}
+.eq i:nth-child(1) {
+  height: 65%;
+}
+.eq i:nth-child(2) {
+  height: 100%;
+  animation-delay: 0.16s;
+}
+.eq i:nth-child(3) {
+  height: 45%;
+  animation-delay: 0.32s;
+}
+.eq.playing i {
+  opacity: 1;
+  animation: eq-bounce 0.85s ease-in-out infinite;
+}
+.eq.paused i {
+  opacity: 0.4;
+}
+
+/* Page headings */
+.page-header h1 {
+  background: none;
+  color: var(--text);
+}
+.section-title h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.section-title h2::before {
+  content: '';
+  width: 4px;
+  height: 0.95em;
+  border-radius: 99px;
+  background: var(--accent);
+  flex: none;
+}
+
+/* Progress fills */
+.progress-fill {
+  background: var(--accent);
+  background-size: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Queue panel slide */
+.queue-enter-active {
+  animation: queue-slide-in 0.38s var(--ease-out) both;
+}
+.queue-leave-active {
+  transition:
+    transform 0.22s ease,
+    opacity 0.2s ease;
+}
+.queue-leave-to {
+  transform: translateX(30px);
+  opacity: 0;
+}
+@keyframes queue-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(34px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ==========================================================================
+   Platform adaptation: Android phones and Android TV (10-foot UI, min API 28)
+   Platform classes are set in index.html before Vue mounts.
+   ========================================================================== */
+/* Big Picture is the universal Vesper shell on desktop and TV; phones keep the touch layout. */
+html.platform-android .window-chrome,
+html.platform-tv .window-chrome,
+html.platform-mobile .window-chrome {
+  display: none !important;
+}
+/* Android builds have no libmpv yet (Media3 is planned): the desktop-oriented
+   "mpv не найден" warning would be permanent noise on a phone or TV. */
+html.platform-android .mpv-missing {
+  display: none !important;
+}
+html.platform-touch {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+/* Android app shell: no pinch zoom, no long-press text selection or callouts
+   in UI chrome (inputs/textareas keep native editing selection). */
+html.platform-android {
+  touch-action: pan-x pan-y;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+html.platform-android,
+html.platform-android * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+html.platform-android input,
+html.platform-android textarea,
+html.platform-android [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+html.platform-android img {
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* ---------- Phones ---------- */
+html.platform-mobile .shell {
+  flex-direction: column;
+}
+html.platform-mobile .sidebar {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  top: auto !important;
+  z-index: 60;
+  width: 100% !important;
+  height: calc(60px + env(safe-area-inset-bottom, 0px));
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 6px env(safe-area-inset-bottom, 0px) !important;
+  gap: 0 !important;
+  border-right: none !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  background: #0d1018 !important;
+  overflow: visible !important;
+}
+html.platform-mobile .sidebar .brand,
+html.platform-mobile .sidebar .libs,
+html.platform-mobile .sidebar .sidebar-footer {
+  display: none !important;
+}
+html.platform-mobile .sidebar .nav {
+  flex-direction: row !important;
+  width: 100%;
+  justify-content: space-around;
+  gap: 2px !important;
+}
+html.platform-mobile .sidebar .nav-item {
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 2px !important;
+  border-radius: 13px !important;
+  font-size: 10.5px !important;
+  transform: none !important;
+}
+html.platform-mobile .sidebar .nav-item .label {
+  display: block !important;
+  max-width: 100%;
+  font-size: 10px;
+  line-height: 1.1;
+  text-align: center;
+}
+html.platform-mobile .sidebar .nav-item::before {
+  border-radius: 13px;
+}
+html.platform-mobile .sidebar .nav-item::after {
+  display: none;
+}
+html.platform-mobile .sidebar .nav-item svg {
+  width: 21px;
+  height: 21px;
+}
+html.platform-mobile .sidebar .online-dot,
+html.platform-mobile .sidebar .mini-badge {
+  position: absolute !important;
+  top: 4px !important;
+  right: 12px !important;
+  margin: 0 !important;
+}
+html.platform-mobile .topbar {
+  height: calc(50px + env(safe-area-inset-top, 0px)) !important;
+  padding: env(safe-area-inset-top, 0px) 14px 0 !important;
+  box-sizing: border-box;
+}
+html.platform-mobile .setup {
+  padding-top: calc(32px + env(safe-area-inset-top, 0px)) !important;
+  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px)) !important;
+}
+html.platform-mobile .topbar .server-chip {
+  max-width: 100%;
+  font-size: 12px;
+}
+html.platform-mobile .content {
+  padding-bottom: 60px;
+}
+/* Item pages on phones are edge-to-edge: the poster sits behind the status
+   bar and the bottom tab strip is hidden while reading details. */
+html.platform-mobile .shell.is-item .sidebar {
+  display: none !important;
+}
+html.platform-mobile .shell.is-item .content {
+  padding-bottom: 0;
+}
+html.platform-mobile .shell.is-item .player-bar,
+html.platform-mobile .shell.is-item .player-bar.flush {
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+}
+html.platform-mobile .page {
+  padding: 16px 14px calc(230px + env(safe-area-inset-bottom, 0px)) !important;
+  max-width: none;
+}
+html.platform-mobile .page-header {
+  margin-bottom: 14px;
+}
+html.platform-mobile .page-header h1 {
+  font-size: 23px;
+}
+html.platform-mobile .grid-2,
+html.platform-mobile .scaling-options,
+html.platform-mobile .home-libs {
+  grid-template-columns: 1fr !important;
+}
+html.platform-mobile .row-inline {
+  flex-wrap: wrap;
+}
+html.platform-mobile .row-inline .input {
+  min-width: 0;
+  flex: 1 1 180px;
+}
+
+/* Floating player above the phone tab bar */
+html.platform-mobile .player-bar,
+html.platform-mobile .player-bar.flush {
+  left: 8px !important;
+  right: 8px !important;
+  bottom: calc(66px + env(safe-area-inset-bottom, 0px)) !important;
+  height: auto !important;
+  min-height: 64px;
+  padding: 7px 12px !important;
+  border-radius: 18px !important;
+}
+html.platform-mobile .player-grid {
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  gap: 6px !important;
+}
+html.platform-mobile .player-bar .center {
+  flex-direction: row;
+}
+html.platform-mobile .player-bar .center .seek,
+html.platform-mobile .player-bar .center .time,
+html.platform-mobile .player-bar .center .repeat-badge {
+  display: none !important;
+}
+html.platform-mobile .player-bar .side {
+  display: none !important;
+}
+html.platform-mobile .player-bar .now {
+  gap: 9px !important;
+  padding-right: 0 !important;
+}
+html.platform-mobile .player-bar .cover {
+  width: 42px !important;
+  height: 42px !important;
+  border-radius: 12px !important;
+}
+html.platform-mobile .player-bar .title {
+  font-size: 13px;
+}
+html.platform-mobile .player-bar .subtitle {
+  font-size: 11px;
+}
+html.platform-mobile .queue-panel,
+html.platform-mobile .queue-panel.cinema {
+  left: 8px !important;
+  right: 8px !important;
+  top: auto !important;
+  bottom: calc(138px + env(safe-area-inset-bottom, 0px)) !important;
+  width: auto !important;
+  max-width: none !important;
+  max-height: 64vh;
+  border-radius: 28px !important;
+}
+html.platform-mobile.mobile-audio-open .queue-panel,
+html.platform-mobile.mobile-audio-open .queue-panel.cinema {
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+  max-height: 72vh;
+}
+
+/* Home on phones */
+html.platform-mobile .home-screen {
+  --home-pad: 18px;
+}
+html.platform-mobile .home-nav {
+  height: calc(62px + env(safe-area-inset-top, 0px));
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 16px 0 !important;
+  box-sizing: border-box;
+  gap: 10px;
+}
+html.platform-mobile .home-links,
+html.platform-mobile .nav-extra {
+  display: none !important;
+}
+html.platform-mobile .home-actions {
+  gap: 0;
+}
+html.platform-mobile .home-divider {
+  margin: 0 4px;
+}
+html.platform-mobile .hero {
+  min-height: 100svh;
+}
+html.platform-mobile .hero-inner {
+  align-items: flex-end;
+  padding: 0 18px 22px !important;
+}
+html.platform-mobile .hero-copy {
+  width: 100% !important;
+}
+html.platform-mobile .hero-title {
+  font-size: clamp(30px, 8.8vw, 44px) !important;
+  line-height: 1.03;
+}
+html.platform-mobile .hero-overview {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13px !important;
+  line-height: 1.4;
+}
+html.platform-mobile .hero-meta {
+  gap: 6px 10px;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+html.platform-mobile .hero-actions {
+  gap: 8px;
+}
+html.platform-mobile .hero-btn {
+  padding: 10px 16px;
+  font-size: 14px;
+}
+html.platform-mobile .hero-arrows {
+  margin-top: 14px;
+  gap: 8px;
+}
+html.platform-mobile .hero-arrow {
+  width: 44px;
+  height: 44px;
+}
+html.platform-mobile .hero-posters {
+  padding: 0 14px 12px !important;
+}
+html.platform-mobile .poster-strip {
+  gap: 8px;
+  padding: 10px 2px 4px;
+}
+html.platform-mobile .poster-card {
+  width: 92px !important;
+  border-radius: 10px;
+}
+html.platform-mobile .poster-card.active {
+  transform: translateY(-4px) scale(1.03);
+}
+html.platform-mobile .home-sections {
+  padding: 14px 16px calc(230px + env(safe-area-inset-bottom, 0px)) !important;
+}
+html.platform-mobile .home-section {
+  margin-bottom: 26px;
+}
+html.platform-mobile .home-row {
+  gap: 10px;
+}
+html.platform-mobile .wide-card {
+  width: min(82vw, 330px) !important;
+}
+html.platform-mobile .media-card {
+  width: 124px !important;
+}
+html.platform-mobile .home-libs {
+  grid-template-columns: 1fr 1fr !important;
+  gap: 10px;
+}
+html.platform-mobile .home-lib-card {
+  height: 104px;
+  border-radius: 14px;
+}
+
+/* Hand-off and fullscreen player on phones */
+html.platform-mobile .handoff-content {
+  width: min(560px, 100%) !important;
+  grid-template-columns: 1fr !important;
+  justify-items: center;
+  text-align: center;
+  gap: 16px !important;
+  padding: 0 !important;
+}
+html.platform-mobile .handoff-copy {
+  align-items: center;
+}
+html.platform-mobile .handoff-title {
+  font-size: clamp(25px, 7.4vw, 38px) !important;
+}
+html.platform-mobile .handoff-art-wrap {
+  width: clamp(108px, 24vh, 168px) !important;
+}
+html.platform-mobile .handoff-top {
+  padding-top: env(safe-area-inset-top, 0px) !important;
+  padding-right: 14px !important;
+}
+html.platform-mobile .handoff-step-row {
+  justify-content: center;
+  gap: 8px 14px;
+}
+html.platform-mobile .handoff-foot {
+  display: none !important;
+}
+html.platform-mobile .vp-top {
+  top: calc(8px + env(safe-area-inset-top, 0px)) !important;
+  left: 8px !important;
+  right: 8px !important;
+  padding: 6px 8px;
+}
+html.platform-mobile .vp-drag-strip {
+  display: none;
+}
+html.platform-mobile .vp-bottom {
+  left: 6px !important;
+  right: 6px !important;
+  bottom: calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 10px 10px 8px !important;
+  border-radius: 18px !important;
+}
+html.platform-mobile .vp-controls {
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+html.platform-mobile .vp-group .vp-btn {
+  width: 36px;
+  height: 36px;
+}
+html.platform-mobile .vp-right .vp-volume,
+html.platform-mobile .vp-right .vp-btn.scaling {
+  display: none !important;
+}
+html.platform-mobile .vp-time {
+  font-size: 10.5px;
+  min-width: 40px;
+}
+
+/* On desktop the titlebar logo is the app logo, so the sidebar starts below
+   the floating controls and skips its duplicate brand row. */
+html.platform-desktop .sidebar {
+  padding-top: 50px;
+}
+html.platform-desktop .sidebar .brand {
+  display: none;
+}
+
+/* ---------- Android TV (10-foot UI / D-pad) ---------- */
+html.platform-bigpicture {
+  /* The TV shell uses a compact two-row top header instead of the desktop
+     sidebar, so pages get the full 960px-wide 1080p TV viewport. */
+  --sidebar-w: 0px;
+  --tv-focus: #f5c518;
+}
+html.platform-bigpicture body {
+  font-size: 17px;
+}
+/* Big Picture focus = a rounded yellow control, never an outline. The focused
+   element fills with the accent color, its text/icons switch to dark ink and
+   rounded corners come from the element itself. Nothing can clip because
+   there is no ring outside the box. */
+html.platform-bigpicture :focus-visible,
+html.platform-bigpicture [data-spatial-focus] {
+  outline: none !important;
+  background: var(--tv-focus) !important;
+  background-image: none !important;
+  color: var(--accent-ink) !important;
+  border-color: var(--tv-focus) !important;
+}
+html.platform-bigpicture :focus-visible *,
+html.platform-bigpicture [data-spatial-focus] * {
+  color: inherit !important;
+}
+/* Keep round controls round on focus; everything else keeps its own radius. */
+html.platform-bigpicture .glass-btn[data-spatial-focus],
+html.platform-bigpicture .glass-btn:focus-visible,
+html.platform-bigpicture .tv-icon[data-spatial-focus],
+html.platform-bigpicture .tv-icon:focus-visible,
+html.platform-bigpicture .tv-avatar[data-spatial-focus],
+html.platform-bigpicture .tv-avatar:focus-visible,
+html.platform-bigpicture .qa-close[data-spatial-focus],
+html.platform-bigpicture .qa-close:focus-visible,
+html.platform-bigpicture .osk-close[data-spatial-focus],
+html.platform-bigpicture .osk-close:focus-visible,
+html.platform-bigpicture .hm-fav[data-spatial-focus],
+html.platform-bigpicture .hm-fav:focus-visible {
+  border-radius: 50% !important;
+}
+html.platform-bigpicture input:focus-visible::placeholder,
+html.platform-bigpicture [data-spatial-focus]::placeholder {
+  color: rgba(21, 17, 5, 0.55) !important;
+}
+/* The player surface is a fullscreen transparent layer, not a control: never
+   paint it yellow when focus rests on the video. */
+html.platform-bigpicture .vp:focus-visible,
+html.platform-bigpicture .vp[data-spatial-focus] {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: #fff !important;
+  border-radius: 0 !important;
+}
+/* Sliders keep their knob/track look: tinting the whole control yellow would
+   hide the thumb and value rail. */
+html.platform-bigpicture input[type='range']:focus-visible,
+html.platform-bigpicture input[type='range'][data-spatial-focus] {
+  background: transparent !important;
+  border-color: transparent !important;
+  border-radius: 0 !important;
+}
+html.platform-bigpicture input[type='range']:focus-visible::-webkit-slider-thumb,
+html.platform-bigpicture input[type='range'][data-spatial-focus]::-webkit-slider-thumb {
+  background: var(--tv-focus) !important;
+  box-shadow: 0 0 0 4px rgba(245, 197, 24, 0.3);
+}
+/* Primary (already yellow) surfaces: dark ink text always, brighter fill and
+   a lift when focused. */
+html.platform-bigpicture .btn.primary,
+html.platform-bigpicture .hm-play,
+html.platform-bigpicture .hero-play,
+html.platform-bigpicture .qa-ctl-main,
+html.platform-bigpicture .osk-key.osk-action-primary,
+html.platform-bigpicture .vp-bigplay,
+html.platform-bigpicture .vp-play,
+html.platform-bigpicture .player-bar .play-btn {
+  color: var(--accent-ink) !important;
+}
+html.platform-bigpicture .btn.primary *,
+html.platform-bigpicture .hm-play *,
+html.platform-bigpicture .hero-play *,
+html.platform-bigpicture .qa-ctl-main *,
+html.platform-bigpicture .osk-key.osk-action-primary *,
+html.platform-bigpicture .vp-bigplay *,
+html.platform-bigpicture .vp-play *,
+html.platform-bigpicture .player-bar .play-btn * {
+  color: inherit !important;
+}
+html.platform-bigpicture .btn.primary[data-spatial-focus],
+html.platform-bigpicture .btn.primary:focus-visible,
+html.platform-bigpicture .hm-play[data-spatial-focus],
+html.platform-bigpicture .hm-play:focus-visible,
+html.platform-bigpicture .hero-play[data-spatial-focus],
+html.platform-bigpicture .hero-play:focus-visible,
+html.platform-bigpicture .qa-ctl-main[data-spatial-focus],
+html.platform-bigpicture .qa-ctl-main:focus-visible,
+html.platform-bigpicture .osk-key.osk-action-primary[data-spatial-focus],
+html.platform-bigpicture .osk-key.osk-action-primary:focus-visible,
+html.platform-bigpicture .vp-bigplay[data-spatial-focus],
+html.platform-bigpicture .vp-bigplay:focus-visible,
+html.platform-bigpicture .player-bar .play-btn[data-spatial-focus],
+html.platform-bigpicture .player-bar .play-btn:focus-visible {
+  background: #ffdc5e !important;
+  border-color: #ffdc63 !important;
+  color: var(--accent-ink) !important;
+}
+/* Big Picture reaches every library via the global header tabs, so the stray
+   back arrow in library headers is redundant. */
+html.platform-bigpicture .library .page-header .title-wrap > .btn.ghost.icon {
+  display: none !important;
+}
+/* TV header: one row, mirrors the Home top navigation (no sidebar, no
+   second library row). Utility screens live in the avatar menu. */
+html.platform-bigpicture .shell {
+  flex-direction: column;
+}
+/* The Big Picture shell keeps its global header on every route (Home and
+   Item pages included); phone layouts still use Home's own nav bar. */
+html.platform-bigpicture .sidebar {
+  position: relative !important;
+  z-index: 40;
+  width: 100% !important;
+  height: 84px !important;
+  flex: none;
+  display: block;
+  padding: 0;
+  border-right: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: #07090f;
+  overflow: visible;
+  animation: none;
+}
+html.platform-bigpicture .sidebar > .brand,
+html.platform-bigpicture .sidebar > .nav,
+html.platform-bigpicture .sidebar > .libs,
+html.platform-bigpicture .sidebar > .sidebar-footer {
+  display: none !important;
+}
+html.platform-bigpicture .sidebar .tv-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  height: 100%;
+  padding: 0 max(28px, var(--wc-right-inset, 0px)) 0 max(28px, var(--wc-left-inset, 0px));
+}
+html.platform-bigpicture .sidebar .tv-links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 auto;
+  height: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  scroll-padding: 18px;
+}
+html.platform-bigpicture .sidebar .tv-links::-webkit-scrollbar {
+  display: none;
+}
+html.platform-bigpicture .sidebar .tv-link {
+  flex: none;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  border-bottom: 3px solid transparent;
+  border-radius: 10px 10px 0 0;
+  color: rgba(255, 255, 255, 0.64);
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color 0.18s ease,
+    border-color 0.18s ease;
+}
+html.platform-bigpicture .sidebar .tv-link:hover,
+html.platform-bigpicture .sidebar .tv-link.active {
+  color: #fff;
+}
+html.platform-bigpicture .sidebar .tv-link.active {
+  color: #fff;
+  border-bottom-color: var(--accent);
+}
+/* Top navigation is highlighted by a bottom underline only — no filled pill,
+   so the active tab's own underline never shows through as a shadow. */
+html.platform-bigpicture .sidebar .tv-link[data-spatial-focus],
+html.platform-bigpicture .sidebar .tv-link:focus-visible {
+  background: transparent !important;
+  color: #fff !important;
+  border-color: transparent !important;
+  border-bottom-color: var(--tv-focus) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+html.platform-bigpicture .sidebar .tv-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+html.platform-bigpicture .sidebar .tv-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.86);
+  text-decoration: none;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+html.platform-bigpicture .sidebar .tv-icon:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+html.platform-bigpicture .sidebar .tv-account {
+  position: relative;
+}
+html.platform-bigpicture .sidebar .tv-avatar {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(16, 19, 28, 0.72);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+}
+html.platform-bigpicture .sidebar .tv-avatar.active {
+  border-color: var(--accent);
+}
+html.platform-bigpicture .sidebar .tv-icon.active {
+  color: var(--accent-strong);
+}
+html.platform-bigpicture .sidebar .tv-avatar img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+html.platform-bigpicture .sidebar .tv-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 12px);
+  z-index: 70;
+  width: 252px;
+  padding: 7px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #10131c;
+}
+html.platform-bigpicture .sidebar .tv-menu-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+html.platform-bigpicture .sidebar .tv-menu-head b {
+  font-size: 14px;
+  font-weight: 650;
+  color: #fff;
+}
+html.platform-bigpicture .sidebar .tv-menu-head span {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+}
+html.platform-bigpicture .sidebar .tv-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+}
+html.platform-bigpicture .sidebar .tv-menu-item:hover,
+html.platform-bigpicture .sidebar .tv-menu-item:focus {
+  background: rgba(255, 255, 255, 0.09);
+  color: #fff;
+}
+html.platform-bigpicture .sidebar .tv-menu-sep {
+  height: 1px;
+  margin: 5px 4px;
+  background: rgba(255, 255, 255, 0.08);
+}
+html.platform-bigpicture .main {
+  width: 100%;
+  height: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+html.platform-bigpicture .topbar {
+  display: none;
+}
+/* TV pages are single 16:9 canvases: no page-level vertical scrollbar. */
+html.platform-bigpicture .content {
+  overflow: hidden !important;
+}
+html.platform-bigpicture .content > .route-stage {
+  height: 100%;
+  min-height: 0;
+}
+html.platform-bigpicture .page {
+  height: 100%;
+  min-height: 0;
+  max-width: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 28px 22px;
+}
+html.platform-bigpicture .content.has-player .page,
+html.platform-bigpicture .content.has-player .item-page {
+  padding-bottom: 104px;
+}
+html.platform-bigpicture .page-header {
+  flex: none;
+  margin-bottom: 12px;
+  gap: 12px;
+}
+html.platform-bigpicture .page-header h1 {
+  font-size: 28px;
+}
+html.platform-bigpicture .page .hint {
+  font-size: 13px;
+}
+html.platform-bigpicture .card {
+  padding: 14px 16px;
+}
+html.platform-bigpicture .btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+html.platform-bigpicture .btn.small {
+  min-height: 34px;
+  padding: 6px 11px;
+  font-size: 13px;
+}
+html.platform-bigpicture .input,
+html.platform-bigpicture .select {
+  min-height: 44px;
+  padding: 9px 12px;
+  font-size: 14.5px;
+}
+html.platform-bigpicture .field > span {
+  font-size: 13px;
+}
+html.platform-bigpicture .checkbox {
+  min-height: 30px;
+  font-size: 13.5px;
+}
+html.platform-bigpicture .checkbox input {
+  width: 18px;
+  height: 18px;
+}
+html.platform-bigpicture .home-nav {
+  height: 104px;
+}
+html.platform-bigpicture .home-link {
+  font-size: 18px;
+}
+html.platform-bigpicture .hero-title {
+  font-size: clamp(46px, 4.2vw, 80px);
+}
+html.platform-bigpicture .hero-overview {
+  font-size: 16.5px;
+  max-width: 62ch;
+}
+html.platform-bigpicture .hero-btn {
+  padding: 13px 24px;
+  font-size: 17px;
+  border-radius: 10px;
+}
+html.platform-bigpicture .hero-arrow {
+  width: 58px;
+  height: 58px;
+}
+html.platform-bigpicture .poster-card {
+  width: clamp(120px, 9vw, 172px);
+}
+html.platform-bigpicture .home-section-head h2 {
+  font-size: 27px;
+}
+html.platform-bigpicture .poster-card:focus-visible,
+html.platform-bigpicture .wide-card:focus-visible,
+html.platform-bigpicture .media-card:focus-visible,
+html.platform-bigpicture .home-lib-card:focus-visible,
+html.platform-bigpicture .hero-btn:focus-visible,
+html.platform-bigpicture .home-icon-btn:focus-visible {
+  border-color: var(--tv-focus) !important;
+  box-shadow: none !important;
+}
+html.platform-bigpicture .media-card {
+  min-height: 0;
+}
+html.platform-bigpicture .player-bar {
+  left: 20px;
+  right: 20px;
+  bottom: calc(var(--bp-hint-h, 44px) + 10px);
+  height: 84px;
+  padding: 8px 18px;
+  border-radius: 18px;
+}
+/* Symmetric side columns keep the transport + timeline centered in the bar
+   (equal 1fr sides around an auto middle column whose width we pin). */
+html.platform-bigpicture .player-bar .player-grid {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 14px;
+}
+html.platform-bigpicture .player-bar .center {
+  width: clamp(320px, calc(var(--bp-vw, 100vw) * 0.28), 600px);
+  gap: 2px;
+}
+html.platform-bigpicture .player-bar .controls {
+  gap: 6px;
+  justify-content: center;
+}
+html.platform-bigpicture .player-bar .seek {
+  gap: 10px;
+}
+html.platform-bigpicture .player-bar .cover {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+/* Transport icon buttons are deliberately smaller than the yellow play
+   button, and never scale on focus, so a highlighted neighbour can't touch
+   or look deformed next to play. */
+html.platform-bigpicture .player-bar .btn.icon {
+  width: 34px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  border-radius: 50%;
+}
+html.platform-bigpicture .player-bar .play-btn,
+html.platform-bigpicture .player-bar .btn.primary.play-btn {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  margin: 0 7px;
+  border-radius: 50%;
+}
+html.platform-bigpicture .player-bar .btn[data-spatial-focus],
+html.platform-bigpicture .player-bar .btn:focus-visible {
+  transform: none !important;
+}
+html.platform-bigpicture .player-bar .side {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+html.platform-bigpicture .player-bar .title {
+  font-size: 15px;
+}
+html.platform-bigpicture .player-bar .subtitle {
+  font-size: 12.5px;
+}
+html.platform-bigpicture .player-bar .buffering {
+  color: var(--accent) !important;
+}
+/* Player errors surface as the corner pulse (stores/player.ts), never as a
+   banner stretching across the bottom of the page over posters. */
+html.platform-bigpicture .player-bar .player-error {
+  display: none !important;
+}
+html.platform-bigpicture .queue-panel {
+  width: 440px;
+  right: 20px;
+  top: 90px;
+}
+html.platform-bigpicture .handoff-title {
+  font-size: clamp(38px, 4.2vw, 76px);
+}
+html.platform-bigpicture .toast {
+  font-size: 15px;
+}
+/* The hand-off wheel highlights the focused wedge itself; a square 400px
+   button outline would escape the circular composition. */
+html.platform-bigpicture .wheel-seg:focus {
+  outline: none !important;
+}
+
+/* ==========================================================================
+   Big Picture · unified control system
+   One geometry for every toolbar/field/tab on every page: same heights,
+   same 12px radius, same font scale. Page-specific rules below/above are
+   overridden where they used to drift apart.
+   ========================================================================== */
+html.platform-bigpicture {
+  --bp-ctl-h: clamp(40px, calc(var(--bp-vh, 820px) * 0.054), 46px);
+  --bp-ctl-h-sm: clamp(36px, calc(var(--bp-vh, 820px) * 0.047), 42px);
+  --bp-r-sm: 12px;
+  --bp-r-md: 16px;
+  --bp-r-lg: 20px;
+}
+html.platform-bigpicture .content .btn {
+  height: var(--bp-ctl-h) !important;
+  min-height: var(--bp-ctl-h) !important;
+  padding: 0 16px !important;
+  gap: 8px !important;
+  border-radius: var(--bp-r-sm) !important;
+  font-size: 14px !important;
+  font-weight: 650 !important;
+  line-height: 1.1 !important;
+  white-space: nowrap;
+}
+html.platform-bigpicture .content .btn.small {
+  padding: 0 14px !important;
+  font-size: 13px !important;
+}
+html.platform-bigpicture .content .btn.icon {
+  width: var(--bp-ctl-h) !important;
+  padding: 0 !important;
+}
+/* Remote-control tiles follow the same corner radius as every other control. */
+html.platform-bigpicture .content .ctrl-btn {
+  border-radius: var(--bp-r-sm) !important;
+}
+html.platform-bigpicture .content .input,
+html.platform-bigpicture .content .select,
+html.platform-bigpicture .content .textarea {
+  height: var(--bp-ctl-h) !important;
+  min-height: var(--bp-ctl-h) !important;
+  padding: 0 14px !important;
+  border-radius: var(--bp-r-sm) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  background: rgba(255, 255, 255, 0.045) !important;
+  color: #fff !important;
+  font-size: 14px !important;
+  line-height: 1.2 !important;
+}
+html.platform-bigpicture .content .textarea {
+  height: auto !important;
+  min-height: calc(var(--bp-ctl-h) * 2.2) !important;
+  padding: 10px 14px !important;
+}
+html.platform-bigpicture .content .select {
+  padding-right: 34px !important;
+}
+html.platform-bigpicture .content .input:focus,
+html.platform-bigpicture .content .input[data-spatial-focus],
+html.platform-bigpicture .content .select:focus,
+html.platform-bigpicture .content .select[data-spatial-focus],
+html.platform-bigpicture .content .textarea:focus,
+html.platform-bigpicture .content .textarea[data-spatial-focus] {
+  background: var(--tv-focus) !important;
+  border-color: var(--tv-focus) !important;
+  color: var(--accent-ink) !important;
+}
+html.platform-bigpicture .content .input:focus::placeholder,
+html.platform-bigpicture .content .input[data-spatial-focus]::placeholder {
+  color: rgba(21, 17, 5, 0.55) !important;
+}
+
+/* Secondary tabs, filter chips and season selectors: rounded pills. */
+html.platform-bigpicture .content .chip,
+html.platform-bigpicture .content .tab,
+html.platform-bigpicture .content .filter-tab,
+html.platform-bigpicture .content .season-tab {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  height: var(--bp-ctl-h-sm) !important;
+  min-height: var(--bp-ctl-h-sm) !important;
+  padding: 0 14px !important;
+  border-radius: var(--bp-r-sm) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  background: rgba(255, 255, 255, 0.045) !important;
+  color: rgba(255, 255, 255, 0.7) !important;
+  font-size: 13px !important;
+  font-weight: 650 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
+  white-space: nowrap !important;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.18s var(--ease-spring) !important;
+}
+html.platform-bigpicture .content .chip.compact {
+  height: auto !important;
+  min-height: 28px !important;
+  padding: 0 10px !important;
+  border-radius: 9px !important;
+  font-size: 11.5px !important;
+}
+/* Section tabs (Settings / Remote / Downloads / Item dock): same pill shape,
+   slightly tighter type. */
+html.platform-bigpicture .content .tv-settings-tab,
+html.platform-bigpicture .content .tv-dock-tab,
+html.platform-bigpicture .content .tv-downloads-tab,
+html.platform-bigpicture .content .tv-remote-tab {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  height: var(--bp-ctl-h-sm) !important;
+  min-height: var(--bp-ctl-h-sm) !important;
+  padding: 0 14px !important;
+  border-radius: var(--bp-r-sm) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  background: rgba(255, 255, 255, 0.045) !important;
+  color: rgba(255, 255, 255, 0.66) !important;
+  font-size: 12.5px !important;
+  font-weight: 650 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.055em !important;
+  text-transform: uppercase !important;
+  white-space: nowrap !important;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.18s var(--ease-spring) !important;
+}
+html.platform-bigpicture .content .chip.active,
+html.platform-bigpicture .content .tab.active,
+html.platform-bigpicture .content .filter-tab.active,
+html.platform-bigpicture .content .season-tab.active,
+html.platform-bigpicture .content .tv-settings-tab.active,
+html.platform-bigpicture .content .tv-dock-tab.active,
+html.platform-bigpicture .content .tv-downloads-tab.active,
+html.platform-bigpicture .content .tv-remote-tab.active {
+  background: rgba(245, 197, 24, 0.16) !important;
+  border-color: rgba(245, 197, 24, 0.6) !important;
+  color: #fff !important;
+}
+html.platform-bigpicture .content .chip[data-spatial-focus],
+html.platform-bigpicture .content .chip:focus-visible,
+html.platform-bigpicture .content .tab[data-spatial-focus],
+html.platform-bigpicture .content .tab:focus-visible,
+html.platform-bigpicture .content .filter-tab[data-spatial-focus],
+html.platform-bigpicture .content .filter-tab:focus-visible,
+html.platform-bigpicture .content .season-tab[data-spatial-focus],
+html.platform-bigpicture .content .season-tab:focus-visible,
+html.platform-bigpicture .content .tv-settings-tab[data-spatial-focus],
+html.platform-bigpicture .content .tv-settings-tab:focus-visible,
+html.platform-bigpicture .content .tv-dock-tab[data-spatial-focus],
+html.platform-bigpicture .content .tv-dock-tab:focus-visible,
+html.platform-bigpicture .content .tv-downloads-tab[data-spatial-focus],
+html.platform-bigpicture .content .tv-downloads-tab:focus-visible,
+html.platform-bigpicture .content .tv-remote-tab[data-spatial-focus],
+html.platform-bigpicture .content .tv-remote-tab:focus-visible {
+  background: var(--tv-focus) !important;
+  border-color: var(--tv-focus) !important;
+  color: var(--accent-ink) !important;
+  box-shadow: none !important;
+}
+html.platform-bigpicture .content .chip.active[data-spatial-focus],
+html.platform-bigpicture .content .chip.active:focus-visible,
+html.platform-bigpicture .content .tab.active[data-spatial-focus],
+html.platform-bigpicture .content .tab.active:focus-visible,
+html.platform-bigpicture .content .filter-tab.active[data-spatial-focus],
+html.platform-bigpicture .content .filter-tab.active:focus-visible,
+html.platform-bigpicture .content .season-tab.active[data-spatial-focus],
+html.platform-bigpicture .content .season-tab.active:focus-visible,
+html.platform-bigpicture .content .tv-settings-tab.active[data-spatial-focus],
+html.platform-bigpicture .content .tv-settings-tab.active:focus-visible,
+html.platform-bigpicture .content .tv-dock-tab.active[data-spatial-focus],
+html.platform-bigpicture .content .tv-dock-tab.active:focus-visible,
+html.platform-bigpicture .content .tv-downloads-tab.active[data-spatial-focus],
+html.platform-bigpicture .content .tv-downloads-tab.active:focus-visible,
+html.platform-bigpicture .content .tv-remote-tab.active[data-spatial-focus],
+html.platform-bigpicture .content .tv-remote-tab.active:focus-visible {
+  background: #ffdc5e !important;
+  border-color: #ffdc5e !important;
+  box-shadow: inset 0 0 0 3px #151105 !important;
+  color: #151105 !important;
+}
+html.platform-bigpicture .content .tv-settings-tabs,
+html.platform-bigpicture .content .tv-dock-tabs,
+html.platform-bigpicture .content .tv-downloads-tabs,
+html.platform-bigpicture .content .tv-remote-tabs,
+html.platform-bigpicture .content .season-tabs,
+html.platform-bigpicture .content .tabs {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  gap: 8px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+html.platform-bigpicture .content .tv-settings-tabs,
+html.platform-bigpicture .content .tv-dock-tabs,
+html.platform-bigpicture .content .tv-downloads-tabs,
+html.platform-bigpicture .content .season-tabs,
+html.platform-bigpicture .content .tabs {
+  margin: 0 0 10px !important;
+}
+html.platform-bigpicture .content .tv-remote-tabs {
+  margin: 0 0 0 18px !important;
+}
+
+/* ==========================================================================
+   Legacy Android WebView compatibility (Android 9 / Chromium 66, TV API 28).
+   Old WebViews lack inset, clamp()/min()/max(), flex gap, aspect-ratio and
+   calc multiplication. Modern WebViews skip this block via @supports.
+   ========================================================================== */
+@supports not (inset: 0px) {
+  html.platform-android {
+    /* inset fallbacks */
+    .hm-bg,
+    .hm-shade,
+    .vp,
+    .vp-curtain,
+    .vp-center,
+    .vp-audio-scrim,
+    .modal-backdrop,
+    .hero-shade,
+    .art::before,
+    .art::after,
+    .wide-shade,
+    .wide-overlay,
+    .wide-img,
+    .wide-placeholder,
+    .vp-drag-strip,
+    .vp::after,
+    .vp-curtain::before,
+    .vp-seek-track,
+    .wheel-layer,
+    .wheel-seg,
+    .wheel-outline,
+    .handoff-stage,
+    .handoff-liquid,
+    .handoff-veil,
+    .handoff-grain,
+    .handoff-dither {
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+    }
+    .hero-shade,
+    .modal-backdrop,
+    .wheel-layer,
+    .handoff-stage {
+      position: fixed;
+    }
+    .vp-bigplay::before {
+      top: -7px;
+      right: -7px;
+      bottom: -7px;
+      left: -7px;
+    }
+    .hero-shade {
+      position: absolute;
+    }
+    .vp,
+    .vp-curtain,
+    .modal-backdrop,
+    .vp-audio-scrim {
+      position: fixed;
+    }
+    .vp-center,
+    .vp-audio-scrim {
+      position: absolute;
+    }
+
+    /* gaps that use clamp()/min()/max() must resolve to fixed px values so the
+       runtime flex-gap polyfill can read them from computed style */
+    .hm-links {
+      gap: 24px;
+    }
+    .hm-actions {
+      gap: 12px;
+    }
+    .hm-strip {
+      gap: 10px;
+    }
+    .handoff-content {
+      gap: 44px;
+    }
+
+    /* modern CSS function fallbacks */
+    /* Chromium 66 parses `justify-content: safe center` but still centers
+       overflowing flex content above the scroll origin, clipping the setup
+       header on a 540px-tall TV viewport. */
+    .setup {
+      justify-content: flex-start;
+    }
+    .modal {
+      width: 560px;
+      max-width: calc(100vw - 40px);
+    }
+    .toasts {
+      max-width: 430px;
+    }
+    .topbar {
+      padding: 0 18px;
+    }
+    .toast-card {
+      max-width: 430px;
+    }
+
+    /* media cards: aspect-ratio fallback. Old WebViews also give <button>
+       align-items: flex-start in the UA stylesheet, which shrinks the art box
+       to the image intrinsic width unless stretched explicitly. */
+    .media-card {
+      align-items: stretch;
+    }
+    & .media-card .art {
+      align-self: stretch;
+      width: 100%;
+      height: 0;
+      padding-top: 150%;
+    }
+    & .media-card .art.wide {
+      padding-top: 56.25%;
+    }
+    & .media-card .art > img,
+    & .media-card .art > .placeholder {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+    & .media-card .art > .placeholder {
+      display: grid;
+    }
+
+    /* Home: fixed TV-friendly sizes (CSS viewport on 1080p TV is ~960x540) */
+    .hm-root {
+      --hm-pad: 34px;
+    }
+    .hm-nav {
+      height: 68px;
+      padding: 0 34px;
+    }
+    .hm-link {
+      font-size: 12px;
+    }
+    .hm-avatar {
+      width: 36px;
+      height: 36px;
+    }
+    .hm-icon {
+      width: 38px;
+      height: 38px;
+    }
+    .hm-copy {
+      padding: 0 34px;
+    }
+    .hm-copy-inner {
+      max-width: 620px;
+      padding-bottom: 8px;
+    }
+    .hm-title {
+      font-size: 54px;
+      margin-bottom: 12px;
+    }
+    .hm-title.long {
+      font-size: 42px;
+    }
+    .hm-meta {
+      font-size: 14px;
+      margin-bottom: 18px;
+    }
+    .hm-play {
+      height: 46px;
+      padding: 0 26px;
+      font-size: 13px;
+    }
+    .hm-fav {
+      width: 46px;
+      height: 46px;
+    }
+    .hm-catalog {
+      padding-bottom: 16px;
+    }
+    .hm-catalog-label {
+      padding: 0 34px 8px;
+    }
+    .hm-strip {
+      padding: 10px 34px 4px;
+    }
+    .hm-card {
+      --hm-poster-h: 150px;
+      height: 150px;
+      width: 100px;
+    }
+    .hm-menu {
+      width: 248px;
+    }
+
+    /* Item page: full-bleed poster hero with new markup */
+    .item-page .hero {
+      min-height: 480px;
+      padding: 0 0 26px;
+    }
+    .item-page .hero-art,
+    .item-page .hero-scrim,
+    .item-page .episode-play {
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+    }
+    .item-page .hero-top {
+      padding: 16px 22px 0;
+    }
+    .item-page .hero-inner {
+      padding: 110px 22px 0;
+    }
+    .item-page .hero-copy {
+      max-width: 820px;
+    }
+    .item-page .hero-title {
+      font-size: 42px;
+    }
+    .item-page .hero-title.long {
+      font-size: 34px;
+    }
+    .item-page .genres {
+      font-size: 14px;
+    }
+    .item-page .actions {
+      gap: 12px;
+    }
+    .item-page .secondary-actions,
+    .item-page .meta-chips {
+      gap: 8px;
+    }
+    .item-page .meta-row {
+      gap: 12px;
+    }
+    .item-page .body-inner {
+      padding: 12px 22px 90px;
+    }
+    .item-page .episode-list {
+      gap: 8px;
+    }
+    .item-page .episode {
+      gap: 6px;
+    }
+    .item-page .episode-main {
+      gap: 16px;
+    }
+    .item-page .episode-art {
+      width: 160px;
+      height: 90px;
+    }
+    .item-page .cast-row {
+      gap: 22px;
+    }
+    .item-page .more-row {
+      gap: 16px;
+    }
+    .item-page .more-card {
+      width: 168px;
+    }
+    .item-page .more-art {
+      height: 252px;
+    }
+    .item-page .track-list {
+      gap: 4px;
+    }
+
+    /* Player overlay */
+    .vp-pill {
+      max-width: 520px;
+    }
+    .vp-pill-title {
+      max-width: 360px;
+    }
+    .vp-audio-popover {
+      width: 380px;
+      max-height: 320px;
+    }
+    /* Old WebViews do not support clip-path: path() used by the wheel wedges;
+       keep the wheel readable as a highlighted circle instead of a full square. */
+    .wheel-seg {
+      background: transparent;
+    }
+    .wheel-seg:hover,
+    .wheel-seg:focus,
+    .wheel-seg.active {
+      background: rgba(245, 197, 24, 0.12);
+      border-radius: 50%;
+    }
+    .wheel-seg.picked {
+      background: rgba(245, 197, 24, 0.22);
+      border-radius: 50%;
+    }
+    .vp-group .vp-btn.vp-audio,
+    .vp-group .vp-btn.vp-subtitle {
+      max-width: 170px;
+    }
+    .vp-bottom {
+      padding: 12px 18px 14px;
+    }
+    .vp-skip {
+      right: 24px;
+      bottom: 140px;
+    }
+    .handoff-hud {
+      top: 64px;
+      left: 0;
+      right: 0;
+      width: auto;
+      max-width: none;
+    }
+    .queue-panel {
+      width: 372px;
+    }
+    .player-bar .player-grid {
+      grid-template-columns: minmax(150px, 1fr) minmax(240px, 1.5fr) minmax(130px, 1fr);
+    }
+    .settings-page .page,
+    .page {
+      max-width: 1500px;
+    }
+    .page-header h1 {
+      font-size: 30px;
+    }
+    .btn,
+    .input,
+    .select {
+      min-height: 44px;
+    }
+
+    /* Big Picture on Android TV (960×540 logical canvas, Chromium 66):
+       the old WebView cannot resolve percentage heights inside <button> flex
+       cards or flex items of an auto-height panel, so sizes are pinned here. */
+    &.platform-bigpicture .hm-card .hm-poster {
+      width: 96px !important;
+      height: 146px !important;
+      flex: 0 0 96px !important;
+    }
+    &.platform-bigpicture .content > .route-stage {
+      height: calc(var(--bp-vh, 100vh) - 84px - var(--bp-hint-h, 44px)) !important;
+      min-height: 0;
+    }
+    &.platform-bigpicture .lib-rail .lib-card {
+      height: var(--legacy-rail-card-h, 255px) !important;
+    }
+    &.platform-bigpicture .lib-rail .lib-poster {
+      height: calc(var(--legacy-rail-card-h, 255px) - 4px) !important;
+      width: calc((var(--legacy-rail-card-h, 255px) - 4px) * 0.6667) !important;
+      flex: none !important;
+    }
+    &.platform-bigpicture .lib-rail .lib-info {
+      height: calc(var(--legacy-rail-card-h, 255px) - 4px) !important;
+      box-sizing: border-box;
+    }
+    &.platform-bigpicture .library .search {
+      width: 190px !important;
+    }
+    &.platform-bigpicture .library .sort {
+      width: 160px !important;
+    }
+    &.platform-bigpicture .library .input,
+    &.platform-bigpicture .library .select {
+      font-size: 13px !important;
+    }
+    &.platform-bigpicture .library .toolbar .btn {
+      padding: 0 10px !important;
+      font-size: 12px !important;
+    }
+    .osk-keys {
+      flex: none !important;
+      gap: 6px;
+    }
+    .osk-row {
+      flex: none !important;
+      gap: 6px;
+    }
+    .qa-scroll > * {
+      flex: 0 0 auto !important;
+    }
+    .qa-section > *,
+    .qa-sleep-pop,
+    .qa-sleep-pop > * {
+      flex: none !important;
+    }
+    &.bp-compact.platform-bigpicture .item-page .hero {
+      min-height: 148px !important;
+      padding-bottom: 0 !important;
+    }
+    &.bp-compact.platform-bigpicture .content.has-player .item-page .hero {
+      min-height: 112px !important;
+    }
+    &.bp-compact.platform-bigpicture .item-page .hero-inner {
+      padding: 4px 22px 4px !important;
+    }
+    &.bp-compact.platform-bigpicture .item-page .hero-top {
+      padding: 8px 22px 0 !important;
+      justify-content: flex-end !important;
+      gap: 8px !important;
+    }
+    &.bp-compact.platform-bigpicture .tv-settings-tabs .tv-settings-tab {
+      padding-left: 10px !important;
+      padding-right: 10px !important;
+      font-size: 12px !important;
+    }
+
+    /* env()/calc() fallbacks for the phone tab bar/player */
+    &.platform-mobile .sidebar {
+      top: auto !important;
+      bottom: 0 !important;
+      height: 60px !important;
+      padding: 4px 6px !important;
+    }
+    &.platform-mobile .topbar {
+      height: 50px !important;
+      padding: 0 14px !important;
+    }
+    &.platform-mobile .page {
+      padding: 16px 14px 86px !important;
+    }
+    &.platform-mobile .content {
+      padding-bottom: 62px;
+    }
+    &.platform-mobile .player-bar,
+    &.platform-mobile .player-bar.flush {
+      bottom: 66px !important;
+    }
+    &.platform-mobile .queue-panel,
+    &.platform-mobile .queue-panel.cinema {
+      bottom: 138px !important;
+    }
+    &.platform-mobile .vp-top {
+      top: 8px !important;
+    }
+    &.platform-mobile .vp-bottom {
+      bottom: 6px !important;
+    }
+    &.platform-mobile .setup {
+      padding-top: 32px !important;
+      padding-bottom: 32px !important;
+    }
+    &.platform-mobile .hm-nav {
+      height: 60px;
+    }
+    &.platform-mobile .handoff-hud {
+      top: 64px;
+    }
+  }
+}
