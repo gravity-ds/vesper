@@ -1,0 +1,52 @@
+name: Предложение (RU)
+description: Предложить новую возможность или улучшение Vesper
+title: "[Идея]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо за идею! Для крупных изменений сначала опишите сценарий использования, чтобы обсудить подход до реализации.
+        О проблемах безопасности здесь писать не нужно — см. вкладку **Security**.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Проблема / сценарий
+      description: Что вы пытаетесь сделать и что сегодня мешает?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Предлагаемое решение
+      description: Как Vesper должен вести себя вместо этого? Опишите поведение с точки зрения пользователя.
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Где это важно?
+      multiple: true
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Android-смартфон / планшет
+        - Android TV / Big Picture
+        - Документация / репозиторий
+  - type: input
+    id: input
+    attributes:
+      label: Способ управления
+      placeholder: "касание, мышь, клавиатура, геймпад, пульт ТВ"
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Рассмотренные альтернативы
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Чек-лист
+      options:
+        - label: Я поискал(а) похожие issues и не нашёл(ла) дубликат
+          required: true

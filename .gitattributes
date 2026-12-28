@@ -1,0 +1,35 @@
+# Normalize line endings for GitHub (all text blobs are stored as LF).
+* text=auto eol=lf
+
+# Windows scripts keep CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Executable shell scripts and the Gradle wrapper stay LF.
+*.sh text eol=lf
+src-tauri/gen/android/gradlew text eol=lf
+
+# Binary files.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.icns binary
+*.jar binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.mp4 binary
+*.webm binary
+*.mp3 binary
+*.exe binary
+*.dll binary
+*.dylib binary
+*.so binary
+
+# Repository language statistics: ignore vendored/generated pieces.
+src-tauri/gen/android/gradle/wrapper/** linguist-vendored
+src-tauri/gen/schemas/** linguist-generated

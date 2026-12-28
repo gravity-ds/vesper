@@ -1,0 +1,397 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+  PNPM_VERSION: '10'
+  ANDROID_COMPILE_SDK_PACKAGE: 'platforms;android-37.0'
+  ANDROID_BUILD_TOOLS_PACKAGE: 'build-tools;36.1.0'
+  ANDROID_NDK_PACKAGE: 'ndk;29.0.13846066'
+
+jobs:
+  # ------------------------------------------------------------------ Windows
+  windows:
+    name: Windows x64 installer
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download mpv for Windows (mpv.exe + libmpv-2.dll)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $headers = @{ 'User-Agent' = 'vesper-release-ci' }
+          $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/zhongfly/mpv-winbuild/releases/latest' -Headers $headers
+          $mpvAsset = $release.assets | Where-Object { $_.name -match '^mpv-x86_64-\d' } | Select-Object -First 1
+          $devAsset = $release.assets | Where-Object { $_.name -match '^mpv-dev-x86_64-\d' } | Select-Object -First 1
+          if (-not $mpvAsset -or -not $devAsset) { throw 'mpv Windows assets not found in zhongfly/mpv-winbuild release' }
+
+          $work = Join-Path $env:RUNNER_TEMP 'mpv-download'
+          $mpvDir = Join-Path $work 'mpv'
+          $devDir = Join-Path $work 'dev'
+          $bundle = Join-Path $env:RUNNER_TEMP 'mpv-bin'
+          New-Item -ItemType Directory -Force -Path $mpvDir, $devDir, $bundle | Out-Null
+
+          Invoke-WebRequest -Uri $mpvAsset.browser_download_url -OutFile (Join-Path $work 'mpv.7z')
+          Invoke-WebRequest -Uri $devAsset.browser_download_url -OutFile (Join-Path $work 'dev.7z')
+
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          if (-not (Test-Path $sevenZip)) {
+            $found = Get-Command 7z -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($found) { $sevenZip = $found.Source } else { choco install 7zip -y --no-progress; $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe' }
+          }
+          & $sevenZip x (Join-Path $work 'mpv.7z') "-o$mpvDir" -y | Out-Null
+          & $sevenZip x (Join-Path $work 'dev.7z') "-o$devDir" -y | Out-Null
+
+          $mpvExe = Get-ChildItem $work -Recurse -Filter 'mpv.exe' | Select-Object -First 1
+          $libmpv = Get-ChildItem $work -Recurse -Filter 'libmpv-2.dll' | Select-Object -First 1
+          if (-not $mpvExe -or -not $libmpv) { throw 'mpv.exe or libmpv-2.dll not found in the downloaded archives' }
+
+          Copy-Item $mpvExe.FullName (Join-Path $bundle 'mpv.exe') -Force
+          Copy-Item $libmpv.FullName (Join-Path $bundle 'libmpv-2.dll') -Force
+          Get-ChildItem $mpvExe.DirectoryName -Filter '*.dll' | ForEach-Object {
+            Copy-Item $_.FullName (Join-Path $bundle $_.Name) -Force
+          }
+
+          "VESPER_LIBMPV_PATH=$(Join-Path $bundle 'libmpv-2.dll')" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $bundle | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          pnpm prepare:mpv --from (Join-Path $bundle 'mpv.exe')
+
+      - name: Build Windows bundles (NSIS + MSI)
+        run: pnpm tauri build --ci --bundles nsis,msi
+
+      - name: Collect release assets
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-assets | Out-Null
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $bundle = 'target/release/bundle'
+          if (-not (Test-Path $bundle)) { Get-ChildItem target/release -ErrorAction SilentlyContinue; throw "bundle directory $bundle not found" }
+          $nsis = Get-ChildItem $bundle -Recurse -Filter '*.exe' | Where-Object { $_.FullName -match '\\nsis\\' } | Select-Object -First 1
+          $msi = Get-ChildItem $bundle -Recurse -Filter '*.msi' | Where-Object { $_.FullName -match '\\msi\\' } | Select-Object -First 1
+          if (-not $nsis) { Get-ChildItem $bundle -Recurse -ErrorAction SilentlyContinue; throw 'NSIS installer not found' }
+          Copy-Item $nsis.FullName "release-assets/Vesper-$version-windows-x64-setup.exe"
+          if ($msi) { Copy-Item $msi.FullName "release-assets/Vesper-$version-windows-x64.msi" }
+          Get-ChildItem release-assets | Select-Object Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: release-assets/*
+          if-no-files-found: error
+
+  # -------------------------------------------------------------------- macOS
+  macos:
+    name: macOS DMG (x86_64, Rosetta-ready)
+    # GitHub's arm64 macOS runners are heavily capacity-constrained (queued jobs
+    # are cancelled after 15 min), so the release DMG is built on the Intel
+    # runner pool; it runs natively on Intel Macs and via Rosetta 2 on Apple
+    # Silicon. Switch to `macos-26` when arm64 capacity is available.
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install mpv + libmpv (prebuilt macOS x86_64)
+        run: |
+          set -euo pipefail
+          WORK="$RUNNER_TEMP/mpv-download"
+          mkdir -p "$WORK/official" "$WORK/libmpv"
+
+          # First-party mpv CLI bundle for Intel macOS from the rolling git-release.
+          curl -fsSL -H 'User-Agent: vesper-release-ci' \
+            https://api.github.com/repos/mpv-player/mpv/releases/tags/git-release -o "$WORK/release.json"
+          MPV_URL=$(jq -r '.assets[].browser_download_url' "$WORK/release.json" | grep -E 'macos.*intel.*\.zip$' | head -n 1)
+          test -n "$MPV_URL"
+          curl -fsSL -o "$WORK/mpv.zip" "$MPV_URL"
+          unzip -q "$WORK/mpv.zip" -d "$WORK/official"
+          tar -xzf "$WORK/official/mpv.tar.gz" -C "$WORK/official"
+          MPV_BIN="$WORK/official/mpv.app/Contents/MacOS/mpv"
+
+          # libmpv + its dylibs (x86_64, full codec set) from media-kit/libmpv-darwin-build.
+          curl -fsSL -o "$WORK/libmpv.tar.gz" \
+            https://github.com/media-kit/libmpv-darwin-build/releases/download/v0.7.3/libmpv-libs_v0.7.3_macos-amd64-video-full.tar.gz
+          tar -xzf "$WORK/libmpv.tar.gz" -C "$WORK/libmpv" --strip-components=1
+          MPV_LIB="$WORK/libmpv/libmpv.dylib"
+
+          test -x "$MPV_BIN"
+          test -f "$MPV_LIB"
+          echo "VESPER_MPV_PATH=$MPV_BIN" >> "$GITHUB_ENV"
+          echo "VESPER_LIBMPV_PATH=$MPV_LIB" >> "$GITHUB_ENV"
+          VESPER_MPV_PATH="$MPV_BIN" VESPER_LIBMPV_PATH="$MPV_LIB" pnpm prepare:mpv
+
+      - name: Build macOS DMG
+        run: pnpm tauri build --ci --bundles dmg
+
+      - name: Collect release assets
+        run: |
+          mkdir -p release-assets
+          VERSION=$(node -p "JSON.parse(require('fs').readFileSync('src-tauri/tauri.conf.json','utf8')).version")
+          DMG=$(find target/release/bundle -name '*.dmg' -type f | head -n 1)
+          if [ -z "$DMG" ]; then
+            find target/release -maxdepth 4 -type f >&2 || true
+            echo "DMG not found" >&2
+            exit 1
+          fi
+          cp "$DMG" "release-assets/Vesper-${VERSION}-macos-x64.dmg"
+          ls -lh release-assets
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: release-assets/*
+          if-no-files-found: error
+
+  # -------------------------------------------------------------------- Linux
+  linux:
+    name: Linux AppImage + DEB
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libxdo-dev \
+            libssl-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            mpv
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Linux bundles (AppImage + DEB)
+        run: pnpm tauri build --ci --bundles deb,appimage
+
+      - name: Collect release assets
+        run: |
+          mkdir -p release-assets
+          VERSION=$(node -p "JSON.parse(require('fs').readFileSync('src-tauri/tauri.conf.json','utf8')).version")
+          APPIMAGE=$(find target/release/bundle -name '*.AppImage' -type f | head -n 1)
+          DEB=$(find target/release/bundle -name '*.deb' -type f | head -n 1)
+          if [ -z "$APPIMAGE" ] || [ -z "$DEB" ]; then
+            find target/release -maxdepth 4 -type f >&2 || true
+            echo "Linux bundles not found" >&2
+            exit 1
+          fi
+          cp "$APPIMAGE" "release-assets/Vesper-${VERSION}-linux-x64.AppImage"
+          cp "$DEB" "release-assets/Vesper-${VERSION}-linux-x64.deb"
+          ls -lh release-assets
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: release-assets/*
+          if-no-files-found: error
+
+  # ------------------------------------------------------------------ Android
+  android:
+    name: Android ${{ matrix.label }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: TV (Android 9+)
+            slug: android-tv
+            min_sdk: 28
+          - label: Mobile (Android 10+)
+            slug: android-mobile
+            min_sdk: 29
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install Android SDK packages (platform, build-tools, NDK)
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(command -v sdkmanager)"; fi
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "$ANDROID_COMPILE_SDK_PACKAGE" "$ANDROID_BUILD_TOOLS_PACKAGE" "$ANDROID_NDK_PACKAGE"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.13846066" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/29.0.13846066" >> "$GITHUB_ENV"
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Configure Android signing
+        env:
+          ANDROID_KEY_BASE64: ${{ secrets.ANDROID_KEY_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          cd src-tauri/gen/android
+          if [ -n "$ANDROID_KEY_BASE64" ]; then
+            echo "$ANDROID_KEY_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "keyAlias=$ANDROID_KEY_ALIAS" > keystore.properties
+            echo "password=$ANDROID_KEY_PASSWORD" >> keystore.properties
+            echo "storeFile=$RUNNER_TEMP/release.keystore" >> keystore.properties
+            echo "Signing with the keystore from repository secrets."
+          else
+            echo "Using the public Vesper CI keystore (override with ANDROID_KEY_BASE64 / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD secrets for a private production key)."
+            echo "keyAlias=androiddebugkey" > keystore.properties
+            echo "password=android" >> keystore.properties
+            echo "storeFile=$(pwd)/vesper-ci.keystore" >> keystore.properties
+          fi
+
+      - name: Build Android release APK
+        env:
+          VESPER_MIN_SDK: ${{ matrix.min_sdk }}
+        run: pnpm tauri android build --apk --target aarch64 armv7 --ci
+
+      - name: Collect and verify APK
+        run: |
+          mkdir -p release-assets
+          VERSION=$(node -p "JSON.parse(require('fs').readFileSync('src-tauri/tauri.conf.json','utf8')).version")
+          APK=$(find src-tauri/gen/android/app/build/outputs/apk -path '*/universal/release/app-universal-release.apk' | head -n 1)
+          if [ -z "$APK" ]; then
+            APK=$(find src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk' ! -name '*unsigned*' | head -n 1)
+          fi
+          if [ -z "$APK" ]; then
+            echo "No signed release APK found:" >&2
+            find src-tauri/gen/android/app/build/outputs/apk -type f >&2 || true
+            exit 1
+          fi
+          echo "APK: $APK"
+          TARGET="release-assets/Vesper-${VERSION}-${{ matrix.slug }}.apk"
+          cp "$APK" "$TARGET"
+          APKSIGNER="$ANDROID_HOME/build-tools/36.1.0/apksigner"
+          if [ -x "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs "$TARGET"
+          fi
+          ls -lh release-assets
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.slug }}
+          path: release-assets/*
+          if-no-files-found: error
+
+  # ------------------------------------------------------------------ Release
+  release:
+    name: Publish GitHub release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos, linux, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate checksums
+        run: |
+          cd release-assets
+          ls -lh
+          sha256sum * > SHA256SUMS.txt
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Vesper ${{ github.ref_name }}
+          fail_on_unmatched_files: true
+          body: |
+            ## Downloads / Загрузки
+
+            | Platform | Asset |
+            | --- | --- |
+            | Windows 10/11 x64 | `Vesper-*-windows-x64-setup.exe` (NSIS), `Vesper-*-windows-x64.msi` |
+            | macOS (x86_64, Rosetta on Apple Silicon) | `Vesper-*-macos-x64.dmg` |
+            | Linux x64 | `Vesper-*-linux-x64.AppImage`, `Vesper-*-linux-x64.deb` |
+            | Android TV 9+ | `Vesper-*-android-tv.apk` (minSdk 28) |
+            | Android 10+ phones/tablets | `Vesper-*-android-mobile.apk` (minSdk 29) |
+
+            SHA-256 checksums: `SHA256SUMS.txt`.
+
+            The builds are unsigned by platform vendors (no Apple/Windows certificate): on macOS open the app via right-click → Open, on Windows confirm the SmartScreen prompt. Linux AppImage may need `chmod +x`.
+          files: |
+            release-assets/*

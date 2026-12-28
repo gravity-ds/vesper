@@ -1,0 +1,1308 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vesper — визуальный концепт</title>
+<style>
+  /* ============ outer demo chrome (follows chat theme) ============ */
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,'Noto Sans',sans-serif;color:#f5f5f7;background:transparent;-webkit-font-smoothing:antialiased}
+  .wrap{width:100%;max-width:1120px;margin:0 auto;padding:2px 0 6px}
+  .demo-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 10px;padding:11px 13px;background:#0c0d13;border:1px solid rgba(255,255,255,.09);border-radius:15px}
+  .demo-eyebrow{font-size:10px;letter-spacing:.17em;text-transform:uppercase;color:#8b8ca3;font-weight:700;margin-bottom:5px}
+  .demo-title{font-size:18px;line-height:1.2;letter-spacing:-.025em;font-weight:700;margin:0;color:#f5f5f7}
+  .demo-title span{color:#8b8ca3;font-weight:500}
+  .tabs{display:inline-flex;padding:3px;gap:2px;border:1px solid rgba(255,255,255,.09);border-radius:11px;background:rgba(255,255,255,.035)}
+  .tab{appearance:none;border:0;background:transparent;color:#9293a9;font:inherit;font-size:12px;font-weight:650;padding:6px 12px;border-radius:8px;cursor:pointer;transition:background .18s,color .18s}
+  .tab:hover{color:#fff;background:rgba(255,255,255,.055)}
+  .tab.on{background:#f5c518;color:#171307}
+  .demo-foot{display:flex;flex-wrap:wrap;gap:7px 18px;margin-top:10px;padding:11px 14px;background:#0c0d13;border:1px solid rgba(255,255,255,.075);border-radius:14px;font-size:11.5px;line-height:1.45;color:#8f90a6}
+  .demo-foot b{color:#e9e9f1;font-weight:600}
+  .demo-foot i{font-style:normal;display:inline-block;width:6px;height:6px;border-radius:50%;background:#f5c518;margin-right:6px;vertical-align:1px}
+
+  /* ============ Vesper mock tokens ============ */
+  .app{
+    --bg:#08090d; --bg2:#0c0d14; --panel:#101119; --panel2:#151621;
+    --glass:rgba(19,20,28,.62);
+    --line:rgba(255,255,255,.085); --line2:rgba(255,255,255,.15);
+    --text:#f5f5f7; --dim:#b0b0c0; --mute:#77788d;
+    --yellow:#f5c518; --yellow2:#ffd84a; --yellow-ink:#171307;
+    --teal:#57d3cc; --green:#3ddc97; --red:#ff5f5f; --orange:#ff9f43;
+    --side-w:208px;
+    --ease:cubic-bezier(.22,1,.36,1);
+    position:relative;display:flex;flex-direction:column;width:100%;height:756px;
+    background:var(--bg);color:var(--text);border-radius:20px;overflow:hidden;
+    border:1px solid rgba(255,255,255,.11);
+    box-shadow:0 28px 70px rgba(0,0,0,.5),0 2px 0 rgba(255,255,255,.04) inset;
+    font-size:13px;letter-spacing:-.005em;isolation:isolate;
+  }
+  .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .ic-fill{fill:currentColor;stroke:none}
+  .ic-sm{width:15px;height:15px}
+  button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+  .art{display:block;width:100%;height:100%}
+
+  /* ============ titlebar ============ */
+  .titlebar{height:42px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#0b0c12;border-bottom:1px solid rgba(255,255,255,.065);position:relative;z-index:40}
+  .lights{display:flex;gap:8px;align-items:center}
+  .lights i{width:12px;height:12px;border-radius:50%;display:block}
+  .lights i:nth-child(1){background:#ff5f57}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+  .server-pill{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:7px;height:26px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);font-size:11.5px;color:#a3a3b6;white-space:nowrap}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex:none}
+  .dot.y{background:var(--yellow)} .dot.t{background:var(--teal)} .dot.m{background:var(--mute)}
+  .tb-right{display:flex;align-items:center;gap:6px;color:#8d8ea3}
+  .tb-ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;transition:background .18s,color .18s}
+  .tb-ic:hover{background:rgba(255,255,255,.07);color:#fff}
+
+  /* ============ shell / sidebar ============ */
+  .shell{position:relative;flex:1;min-height:0;display:flex}
+  .side{width:var(--side-w);flex:none;display:flex;flex-direction:column;gap:14px;padding:16px 11px 12px;background:linear-gradient(180deg,#0c0d14,#090a10);border-right:1px solid rgba(255,255,255,.06);overflow:hidden}
+  .brand{display:flex;align-items:center;gap:10px;padding:0 5px}
+  .logo{width:30px;height:30px;border-radius:9px;background:var(--yellow);display:grid;place-items:center;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+  .logo svg{width:17px;height:17px;fill:#171307}
+  .brand-name{font-size:16px;font-weight:750;letter-spacing:-.025em;line-height:1}
+  .brand-sub{font-size:8.5px;font-weight:700;letter-spacing:.14em;color:#5e6075;margin-top:4px}
+  .nav{display:flex;flex-direction:column;gap:2px}
+  .nav-title{font-size:9.5px;font-weight:700;letter-spacing:.15em;color:#5b5c70;padding:0 10px;margin:4px 0 5px}
+  .nav-item{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:10px;color:#a9a9bc;font-size:12.5px;font-weight:550;transition:background .16s,color .16s;text-align:left;width:100%}
+  .nav-item .ic{width:17px;height:17px;color:#7f8096;transition:color .16s}
+  .nav-item:hover{background:rgba(255,255,255,.045);color:#ececf3}
+  .nav-item.on{background:rgba(245,197,24,.105);color:#fff}
+  .nav-item.on .ic{color:var(--yellow)}
+  .nav-label{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nav-count{font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.08);color:#9c9dae;min-width:20px;text-align:center}
+  .nav-item.on .nav-count{background:rgba(245,197,24,.18);color:var(--yellow2)}
+  .lib-list{display:flex;flex-direction:column;gap:1px}
+  .lib-item{display:flex;align-items:center;justify-content:space-between;gap:8px;height:29px;padding:0 10px;border-radius:8px;font-size:12px;color:#8c8da2;transition:background .16s,color .16s}
+  .lib-item:hover{background:rgba(255,255,255,.045);color:#e6e6ee}
+  .lib-item b{font-weight:600;color:inherit;flex:1;text-align:left}
+  .lib-item span{font-size:10.5px;color:#5e6075;font-variant-numeric:tabular-nums}
+  .side-foot{margin-top:auto;display:flex;flex-direction:column;gap:9px}
+  .server-card{padding:9px 10px;border-radius:11px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.065);display:flex;flex-direction:column;gap:4px}
+  .server-row{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:600;color:#d7d7e2}
+  .server-host{font-size:10.5px;color:#77788d;padding-left:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .user{display:flex;align-items:center;gap:9px;padding:3px 4px}
+  .avatar{width:27px;height:27px;border-radius:50%;background:linear-gradient(145deg,#3a3b4d,#1d1e29);border:1px solid rgba(255,255,255,.12);display:grid;place-items:center;font-size:11px;font-weight:700;color:#e7e7f0;flex:none}
+  .user-name{font-size:12px;font-weight:600;line-height:1.15}
+  .user-role{font-size:10px;color:#6e6f85;margin-top:2px}
+
+  /* ============ views / shared ============ */
+  .main{flex:1;min-width:0;position:relative;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+  .main::-webkit-scrollbar{display:none}
+  .view{display:none}
+  .view.active{display:block}
+  .view[data-view="home"]{padding-bottom:92px}
+  .app[data-view="player"] .side{display:none}
+  .app[data-view="player"] .main{overflow:hidden}
+  .app[data-view="player"] .mini{display:none}
+  .page-pad{padding:20px 22px 0}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .eyebrow{font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#7c7d93}
+  .eyebrow.y{color:var(--yellow)}
+  .page-head h2{font-size:23px;font-weight:750;letter-spacing:-.03em;line-height:1.05;margin:5px 0 0}
+  .soft-btn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:10px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);color:#d7d7e4;font-size:12px;font-weight:600;transition:background .18s,border-color .18s}
+  .soft-btn:hover{background:rgba(255,255,255,.085);border-color:rgba(255,255,255,.16)}
+  .btn-y{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 15px;border-radius:10px;background:var(--yellow);color:var(--yellow-ink);font-size:12.5px;font-weight:700;transition:transform .18s var(--ease),background .18s,box-shadow .18s;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+  .btn-y:hover{background:var(--yellow2);transform:translateY(-1px)}
+  .btn-y:active{transform:translateY(0)}
+  .chip{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 11px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font-size:11.5px;color:#bfc0d0;white-space:nowrap}
+
+  /* ============ HOME ============ */
+  .hero{position:relative;height:316px;overflow:hidden;background:#0c0d15}
+  .hero-art{position:absolute;inset:0}
+  .hero-art svg{width:100%;height:100%;display:block}
+  .hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:
+    linear-gradient(90deg,rgba(8,9,13,.95) 0%,rgba(8,9,13,.8) 28%,rgba(8,9,13,.28) 56%,rgba(8,9,13,.08) 78%,rgba(8,9,13,.35) 100%),
+    linear-gradient(180deg,rgba(8,9,13,.72) 0%,rgba(8,9,13,0) 20%,rgba(8,9,13,0) 58%,rgba(8,9,13,.72) 86%,#08090d 100%)}
+  .homebar{position:absolute;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;gap:10px;height:56px;padding:0 22px;background:linear-gradient(180deg,rgba(8,9,13,.72),rgba(8,9,13,0))}
+  .search{flex:1;max-width:320px;display:flex;align-items:center;gap:8px;height:34px;padding:0 10px 0 11px;border-radius:10px;background:rgba(15,16,23,.55);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(16px) saturate(1.4);color:#9c9db0;font-size:12px}
+  .search .ic{width:15px;height:15px;color:#8a8ba1}
+  .search kbd{margin-left:auto;font:inherit;font-size:10px;color:#8a8ba1;padding:2px 5px;border-radius:5px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08)}
+  .homebar .grow{flex:1}
+  .glass-ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(15,16,23,.5);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(16px) saturate(1.4);color:#d5d5e2;transition:background .18s,color .18s}
+  .glass-ic:hover{background:rgba(35,36,48,.75);color:#fff}
+  .hero-inner{position:absolute;left:24px;right:24px;bottom:20px;z-index:2;max-width:470px}
+  .hero-kicker{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:750;letter-spacing:.17em;text-transform:uppercase;color:var(--yellow);margin-bottom:9px}
+  .hero-kicker i{display:block;width:16px;height:2px;border-radius:2px;background:var(--yellow)}
+  .hero-title{font-size:38px;line-height:.95;font-weight:820;letter-spacing:-.04em;margin:0 0 11px;text-wrap:balance}
+  .hero-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:9px}
+  .meta-pill{display:inline-flex;align-items:center;height:21px;padding:0 7px;border-radius:6px;background:rgba(255,255,255,.105);border:1px solid rgba(255,255,255,.11);font-size:10px;font-weight:700;letter-spacing:.045em;color:#e7e7ef;backdrop-filter:blur(8px)}
+  .meta-pill.acc{color:var(--yellow2);border-color:rgba(245,197,24,.28);background:rgba(245,197,24,.1)}
+  .hero-meta span.sep{color:rgba(255,255,255,.3);font-size:10px}
+  .hero-desc{margin:0 0 14px;font-size:12.5px;line-height:1.5;color:#c9c9d6;max-width:400px;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+  .hero-actions{display:flex;gap:9px;align-items:center}
+  .btn-hero{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:10px;font-size:12.5px;font-weight:700;transition:transform .18s var(--ease),background .18s}
+  .btn-hero.primary{background:var(--yellow);color:var(--yellow-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 22px rgba(0,0,0,.28)}
+  .btn-hero.primary:hover{background:var(--yellow2);transform:translateY(-1px)}
+  .btn-hero.primary .ic{fill:currentColor;stroke:none;width:15px;height:15px}
+  .btn-hero.ghost{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.15);color:#fff;backdrop-filter:blur(16px) saturate(1.4)}
+  .btn-hero.ghost:hover{background:rgba(255,255,255,.15)}
+  .hero-dots{position:absolute;right:22px;bottom:20px;z-index:2;display:flex;align-items:center;gap:5px}
+  .hero-dots i{display:block;width:6px;height:6px;border-radius:99px;background:rgba(255,255,255,.28);transition:width .25s var(--ease),background .25s}
+  .hero-dots i.on{width:22px;background:var(--yellow)}
+
+  .section{padding:14px 22px 0}
+  .sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+  .sec-title{font-size:15px;font-weight:700;letter-spacing:-.018em;display:flex;align-items:center;gap:8px}
+  .sec-title small{font-size:10.5px;font-weight:600;color:#6f7087;background:rgba(255,255,255,.055);padding:2px 7px;border-radius:6px;letter-spacing:0}
+  .sec-more{display:inline-flex;align-items:center;gap:2px;font-size:11.5px;color:#8c8da4;transition:color .16s}
+  .sec-more:hover{color:#fff}
+  .sec-more .ic{width:15px;height:15px}
+  .rail{display:grid;grid-auto-flow:column;gap:13px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;margin:0 -2px}
+  .rail::-webkit-scrollbar{display:none}
+  .wide-rail{grid-auto-columns:minmax(170px,1fr);gap:12px}
+  .poster-rail{grid-auto-columns:136px;gap:13px}
+  .wcard{display:flex;flex-direction:column;gap:7px;text-align:left;min-width:0}
+  .w-art{position:relative;aspect-ratio:16/9;border-radius:11px;overflow:hidden;background:#12131c;border:1px solid rgba(255,255,255,.085);transition:transform .25s var(--ease),border-color .25s,box-shadow .25s}
+  .wcard:hover .w-art{transform:translateY(-2px);border-color:rgba(255,255,255,.2);box-shadow:0 12px 26px rgba(0,0,0,.38)}
+  .w-art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 35%,rgba(0,0,0,.74) 100%);pointer-events:none}
+  .w-art .art{transition:transform .5s var(--ease)}
+  .wcard:hover .art{transform:scale(1.035)}
+  .w-badge{position:absolute;left:8px;top:8px;z-index:2;font-size:9px;font-weight:750;letter-spacing:.06em;padding:3px 6px;border-radius:5px;background:rgba(8,9,13,.58);border:1px solid rgba(255,255,255,.12);color:#e9e9f1;backdrop-filter:blur(10px)}
+  .w-play{position:absolute;right:9px;bottom:16px;z-index:2;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(15,16,23,.62);border:1px solid rgba(255,255,255,.18);color:#fff;backdrop-filter:blur(12px);opacity:.9;transition:background .18s,color .18s,transform .2s var(--ease)}
+  .wcard:hover .w-play{background:var(--yellow);color:var(--yellow-ink);border-color:transparent;transform:scale(1.06)}
+  .w-play .ic{width:13px;height:13px;margin-left:1px}
+  .w-prog{position:absolute;left:9px;right:9px;bottom:8px;z-index:2;height:3px;border-radius:99px;background:rgba(255,255,255,.25);overflow:hidden}
+  .w-prog i{display:block;height:100%;border-radius:99px;background:var(--yellow)}
+  .w-ep{position:absolute;left:9px;bottom:17px;z-index:2;font-size:9.5px;font-weight:700;color:rgba(255,255,255,.8);letter-spacing:.03em;text-shadow:0 1px 5px rgba(0,0,0,.7)}
+  .card-meta{min-width:0}
+  .card-title{font-size:12.5px;font-weight:620;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ededf4}
+  .card-sub{font-size:10.5px;color:#7d7e94;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pcard{display:flex;flex-direction:column;gap:7px;text-align:left;min-width:0}
+  .p-art{position:relative;aspect-ratio:2/3;border-radius:11px;overflow:hidden;background:#12131c;border:1px solid rgba(255,255,255,.08);transition:transform .28s var(--ease),border-color .25s,box-shadow .28s}
+  .pcard:hover .p-art{transform:translateY(-3px);border-color:rgba(245,197,24,.46);box-shadow:0 14px 30px rgba(0,0,0,.42)}
+  .p-art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.02) 55%,rgba(0,0,0,.46) 100%);pointer-events:none}
+  .p-art .art{transition:transform .55s var(--ease)}
+  .pcard:hover .art{transform:scale(1.04)}
+  .p-q{position:absolute;left:7px;top:7px;z-index:2;font-size:8.5px;font-weight:800;letter-spacing:.06em;padding:2px 5px;border-radius:5px;background:rgba(8,9,13,.62);border:1px solid rgba(255,255,255,.13);color:#f1f1f6;backdrop-filter:blur(8px)}
+  .p-q.y{color:var(--yellow2);border-color:rgba(245,197,24,.3)}
+  .p-play{position:absolute;right:8px;bottom:8px;z-index:2;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--yellow);color:var(--yellow-ink);opacity:0;transform:translateY(4px) scale(.94);transition:opacity .2s,transform .22s var(--ease)}
+  .pcard:hover .p-play{opacity:1;transform:none}
+  .p-play .ic{width:12px;height:12px;margin-left:1px}
+
+  /* mini player */
+  .mini{position:absolute;left:calc(var(--side-w) + 12px);right:14px;bottom:13px;z-index:22;height:58px;display:none;align-items:center;gap:10px;padding:0 10px 0 9px;border-radius:15px;background:rgba(17,18,26,.78);border:1px solid rgba(255,255,255,.115);backdrop-filter:blur(24px) saturate(1.55);box-shadow:0 16px 38px rgba(0,0,0,.5);overflow:hidden}
+  .app[data-view="home"] .mini{display:flex}
+  .mini-prog{position:absolute;left:0;top:0;height:2px;width:42%;background:var(--yellow)}
+  .mini-thumb{width:40px;height:40px;border-radius:9px;overflow:hidden;flex:none;border:1px solid rgba(255,255,255,.1);position:relative}
+  .mini-info{min-width:0;flex:1}
+  .mini-title{font-size:12px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini-sub{font-size:10.5px;color:#8b8ca2;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini-ctrl{display:flex;align-items:center;gap:2px}
+  .m-ic{width:31px;height:31px;border-radius:50%;display:grid;place-items:center;color:#dcdce6;transition:background .16s,color .16s}
+  .m-ic:hover{background:rgba(255,255,255,.1);color:#fff}
+  .m-ic .ic{width:16px;height:16px}
+  .m-ic.main{background:rgba(255,255,255,.1);color:#fff}
+  .m-ic.main:hover{background:var(--yellow);color:var(--yellow-ink)}
+  .m-sep{width:1px;height:18px;background:rgba(255,255,255,.1);margin:0 5px}
+  .m-badge{position:relative}
+  .m-badge::after{content:"1";position:absolute;right:2px;top:2px;width:13px;height:13px;border-radius:50%;background:var(--yellow);color:var(--yellow-ink);font-size:8px;font-weight:800;display:grid;place-items:center;line-height:1}
+
+  /* ============ PLAYER ============ */
+  .view-player.active{display:block;position:absolute;inset:0;z-index:30}
+  .player{position:absolute;inset:0;background:#040508;overflow:hidden;color:#fff;user-select:none}
+  .screen{position:absolute;inset:0}
+  .screen svg{width:100%;height:100%;display:block}
+  .player::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 48%,rgba(0,0,0,.34) 100%)}
+  .p-pill{position:absolute;left:16px;top:14px;z-index:4;display:flex;align-items:center;gap:9px;height:44px;padding:0 12px 0 7px;border-radius:13px;background:rgba(15,16,22,.56);border:1px solid rgba(255,255,255,.135);backdrop-filter:blur(24px) saturate(1.6);box-shadow:0 10px 26px rgba(0,0,0,.35)}
+  .p-pill .x{width:29px;height:29px;border-radius:50%;display:grid;place-items:center;color:#e6e6ee;transition:background .16s}
+  .p-pill .x:hover{background:rgba(255,255,255,.12)}
+  .p-pill .lbl{font-size:11px;color:rgba(255,255,255,.58);font-weight:550}
+  .p-pill .thumb{width:23px;height:31px;border-radius:5px;overflow:hidden;border:1px solid rgba(255,255,255,.18);flex:none}
+  .p-pill .name{font-size:12.5px;font-weight:650;letter-spacing:-.01em;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+  .p-pill .sub{font-size:10px;color:rgba(255,255,255,.5);margin-top:1px}
+  .p-skip{position:absolute;right:20px;bottom:128px;z-index:4;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:11px;background:rgba(17,18,25,.6);border:1px solid rgba(255,255,255,.135);backdrop-filter:blur(20px) saturate(1.5);font-size:12px;font-weight:600;color:#f1f1f6;transition:background .18s,color .18s,border-color .18s}
+  .p-skip:hover{background:var(--yellow);color:var(--yellow-ink);border-color:transparent}
+  .p-skip .ic{width:15px;height:15px}
+  .p-bottom{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:86px 20px 16px;background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.42) 32%,rgba(0,0,0,.8) 72%,rgba(0,0,0,.9) 100%)}
+  .p-times{display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;font-weight:550;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.9);margin-bottom:7px;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+  .p-track{position:relative;height:18px;display:flex;align-items:center;cursor:pointer;margin-bottom:6px;touch-action:none}
+  .p-rail{position:relative;width:100%;height:4px;border-radius:99px;background:rgba(255,255,255,.24);overflow:hidden}
+  .p-fill{position:absolute;left:0;top:0;bottom:0;width:var(--progress,42%);background:rgba(255,255,255,.94);border-radius:99px;transition:width .18s linear}
+  .p-seg{position:absolute;top:50%;transform:translateY(-50%);height:4px;border-radius:99px;z-index:2;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+  .p-seg.intro{left:0;width:3%;background:var(--yellow)}
+  .p-seg.ad{left:38%;width:6%;background:var(--teal)}
+  .p-seg.outro{right:0;width:6%;background:var(--orange)}
+  .p-knob{position:absolute;top:50%;left:var(--progress,42%);width:16px;height:16px;border-radius:50%;transform:translate(-50%,-50%);background:#0e0f15;border:2px solid var(--yellow);box-shadow:0 2px 8px rgba(0,0,0,.55);z-index:3;transition:transform .18s var(--ease),left .18s linear}
+  .p-track:hover .p-knob{transform:translate(-50%,-50%) scale(1.14)}
+  .p-controls{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .p-left,.p-right{display:flex;align-items:center;gap:2px;min-width:0}
+  .p-ic{position:relative;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;transition:background .16s,transform .16s var(--ease);flex:none}
+  .p-ic:hover{background:rgba(255,255,255,.13)}
+  .p-ic:active{transform:scale(.94)}
+  .p-ic .ic{width:20px;height:20px}
+  .p-ic.big{width:40px;height:40px}
+  .p-ic.big .ic{width:24px;height:24px}
+  .p-ic.skip10 span{position:absolute;left:50%;top:50%;transform:translate(-50%,-47%);font-size:7px;font-weight:800;letter-spacing:-.02em;pointer-events:none}
+  .p-vol{display:flex;align-items:center;gap:2px}
+  .p-vol .slider{width:0;opacity:0;overflow:hidden;transition:width .26s var(--ease),opacity .2s;display:flex;align-items:center;padding:0}
+  .p-vol:hover .slider,.p-vol:focus-within .slider{width:64px;opacity:1;padding:0 8px 0 2px}
+  .vol-rail{position:relative;width:100%;height:3px;border-radius:99px;background:rgba(255,255,255,.28)}
+  .vol-fill{position:absolute;left:0;top:0;bottom:0;width:68%;border-radius:99px;background:#fff}
+  .vol-knob{position:absolute;top:50%;left:68%;width:8px;height:8px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 1px 4px rgba(0,0,0,.5)}
+  .p-chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 8px;border-radius:9px;color:rgba(255,255,255,.93);font-size:12px;font-weight:550;white-space:nowrap;transition:background .16s,color .16s;flex:none}
+  .p-chip:hover{background:rgba(255,255,255,.13)}
+  .p-chip .ic{width:16px;height:16px}
+  .p-chip .ic.chev{width:12px;height:12px;opacity:.7}
+  .p-chip.icon{width:34px;padding:0;justify-content:center}
+  .p-chip .badge{position:absolute;top:3px;right:3px;width:13px;height:13px;border-radius:50%;background:var(--yellow);color:var(--yellow-ink);font-size:8px;font-weight:800;display:grid;place-items:center}
+  .p-chip.rel{position:relative}
+
+  /* ============ REMOTE ============ */
+  .remote-grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:13px;align-items:start}
+  .glass-card{background:linear-gradient(180deg,rgba(255,255,255,.052),rgba(255,255,255,.022));border:1px solid rgba(255,255,255,.085);border-radius:19px;box-shadow:0 14px 34px rgba(0,0,0,.22)}
+  .remote{padding:15px;display:flex;flex-direction:column;align-items:center;gap:13px}
+  .np{width:100%;display:flex;flex-direction:column;gap:9px}
+  .np-top{display:flex;align-items:center;gap:11px}
+  .np-thumb{width:52px;height:52px;border-radius:11px;overflow:hidden;border:1px solid rgba(255,255,255,.11);flex:none;position:relative}
+  .np-text{min-width:0;flex:1}
+  .np-label{display:flex;align-items:center;gap:6px;font-size:9px;font-weight:750;letter-spacing:.14em;text-transform:uppercase;color:#787990;margin-bottom:3px}
+  .np-title{font-size:13.5px;font-weight:680;letter-spacing:-.012em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .np-sub{font-size:11px;color:#83849a;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .np-prog{height:4px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+  .np-prog i{display:block;height:100%;width:42%;border-radius:99px;background:var(--yellow)}
+  .np-times{display:flex;justify-content:space-between;font-size:10px;color:#7f8096;font-variant-numeric:tabular-nums;margin-top:-3px}
+  .devices{display:flex;gap:5px;width:100%;overflow-x:auto;scrollbar-width:none;padding:1px}
+  .devices::-webkit-scrollbar{display:none}
+  .dev{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 7px;border-radius:9px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.075);font-size:10px;font-weight:600;color:#9c9daf;white-space:nowrap;transition:background .16s,border-color .16s,color .16s}
+  .dev .ic{width:12px;height:12px}
+  .dev:hover{color:#eee}
+  .dev.on{background:rgba(245,197,24,.105);border-color:rgba(245,197,24,.3);color:#fff}
+  .dev.on .ic{color:var(--yellow)}
+  .dpad{position:relative;width:184px;height:184px;border-radius:50%;flex:none;margin:2px 0;background:radial-gradient(circle at 50% 34%,#252634,#13141c 72%);border:1px solid rgba(255,255,255,.115);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),inset 0 -10px 22px rgba(0,0,0,.35),0 14px 30px rgba(0,0,0,.35)}
+  .dpad::before{content:"";position:absolute;inset:17px;border-radius:50%;border:1px solid rgba(255,255,255,.055)}
+  .dbtn{position:absolute;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#d3d3e0;transition:background .15s,color .15s,transform .12s;z-index:2}
+  .dbtn:hover{background:rgba(255,255,255,.075);color:#fff}
+  .dbtn:active{transform:scale(.92);background:rgba(255,255,255,.12)}
+  .dbtn .ic{width:21px;height:21px;stroke-width:2}
+  .d-up{left:63px;top:5px}.d-down{left:63px;bottom:5px}.d-left{left:5px;top:63px}.d-right{right:5px;top:63px}
+  .d-ok{position:absolute;left:50%;top:50%;width:62px;height:62px;border-radius:50%;transform:translate(-50%,-50%);background:var(--yellow);color:var(--yellow-ink);font-size:11.5px;font-weight:800;letter-spacing:.09em;display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 7px 18px rgba(0,0,0,.4);transition:transform .14s var(--ease),background .16s;z-index:3}
+  .d-ok:hover{background:var(--yellow2)}
+  .d-ok:active{transform:translate(-50%,-50%) scale(.94)}
+  .r-transport{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:1px}
+  .r-btn{width:37px;height:37px;border-radius:50%;display:grid;place-items:center;color:#cfcfdd;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.075);transition:background .16s,color .16s,transform .14s;position:relative}
+  .r-btn:hover{background:rgba(255,255,255,.09);color:#fff}
+  .r-btn:active{transform:scale(.94)}
+  .r-btn .ic{width:17px;height:17px}
+  .r-btn.skip10 span{position:absolute;left:50%;top:50%;transform:translate(-50%,-47%);font-size:6.5px;font-weight:800}
+  .r-play{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--yellow);color:var(--yellow-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 20px rgba(0,0,0,.35);transition:transform .16s var(--ease),background .18s}
+  .r-play:hover{background:var(--yellow2);transform:translateY(-1px)}
+  .r-play:active{transform:scale(.95)}
+  .r-play .ic{width:21px;height:21px}
+  .r-vol{width:100%;display:flex;align-items:center;gap:9px;padding-top:2px}
+  .r-vol .r-btn{width:31px;height:31px;border:0;background:transparent}
+  .r-vol .r-btn:hover{background:rgba(255,255,255,.08)}
+  .r-vol-rail{position:relative;flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.13);cursor:pointer}
+  .r-vol-fill{position:absolute;inset:0 auto 0 0;width:68%;border-radius:99px;background:linear-gradient(90deg,#ffd84a,var(--yellow))}
+  .r-vol-knob{position:absolute;top:50%;left:68%;width:12px;height:12px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 2px 6px rgba(0,0,0,.45)}
+  .r-vol-pct{font-size:10px;color:#7f8096;font-variant-numeric:tabular-nums;width:26px;text-align:right}
+  .quick-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}
+  .qbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:44px;border-radius:11px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);font-size:9.5px;font-weight:600;color:#a6a7ba;transition:background .16s,color .16s,border-color .16s}
+  .qbtn .ic{width:15px;height:15px}
+  .qbtn:hover{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.14)}
+  .side-col{display:flex;flex-direction:column;gap:13px;min-width:0}
+  .side-card{padding:14px}
+  .side-title{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:680;margin-bottom:9px}
+  .side-title small{font-size:10px;font-weight:600;color:#7e7f95}
+  .sess{display:flex;align-items:center;gap:9px;padding:8px;border-radius:11px;border:1px solid transparent;transition:background .16s}
+  .sess:hover{background:rgba(255,255,255,.04)}
+  .sess.on{background:rgba(245,197,24,.075);border-color:rgba(245,197,24,.18)}
+  .sess-ic{width:31px;height:31px;border-radius:9px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.075);display:grid;place-items:center;color:#b9bacb;flex:none}
+  .sess.on .sess-ic{color:var(--yellow);border-color:rgba(245,197,24,.22)}
+  .sess-ic .ic{width:16px;height:16px}
+  .sess-txt{min-width:0;flex:1}
+  .sess-name{font-size:11.5px;font-weight:620;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sess-sub{font-size:10px;color:#7f8095;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sess-state{font-size:9.5px;color:#8b8ca1;display:flex;align-items:center;gap:5px;flex:none}
+  .queue{display:flex;flex-direction:column;gap:4px}
+  .qitem{display:flex;align-items:center;gap:9px;padding:5px;border-radius:10px;transition:background .16s;text-align:left;width:100%}
+  .qitem:hover{background:rgba(255,255,255,.045)}
+  .qthumb{width:52px;height:34px;border-radius:7px;overflow:hidden;flex:none;border:1px solid rgba(255,255,255,.09)}
+  .qtext{min-width:0;flex:1}
+  .qtitle{display:block;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .qsub{display:block;font-size:9.5px;color:#7d7e94;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .qtime{font-size:10px;color:#83849a;font-variant-numeric:tabular-nums;flex:none}
+  .lib-note{padding:12px 14px;font-size:11px;line-height:1.5;color:#85869b}
+  .lib-note b{color:#d7d7e3;font-weight:600}
+
+  /* ============ DOWNLOADS ============ */
+  .dl-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:11px}
+  .seg{display:inline-flex;padding:3px;gap:2px;border-radius:10px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.075)}
+  .seg button{height:26px;padding:0 10px;border-radius:7px;font-size:11px;font-weight:600;color:#8d8ea4;transition:background .16s,color .16s;white-space:nowrap}
+  .seg button:hover{color:#e4e4ee}
+  .seg button.on{background:rgba(255,255,255,.1);color:#fff}
+  .seg.gold button.on{background:rgba(245,197,24,.14);color:var(--yellow2)}
+  .dl-search{display:flex;align-items:center;gap:7px;height:32px;padding:0 10px;border-radius:10px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.075);font-size:11.5px;color:#7e7f95;min-width:150px}
+  .dl-search .ic{width:14px;height:14px}
+  .dl-card{border-radius:16px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.022);overflow:hidden}
+  .dl-row{border-bottom:1px solid rgba(255,255,255,.055)}
+  .dl-row:last-child{border-bottom:0}
+  .dl-main{display:grid;grid-template-columns:minmax(140px,1.45fr) minmax(90px,1fr) 58px 62px 54px 22px;align-items:center;gap:10px;padding:11px 13px;transition:background .16s}
+  .dl-main:hover{background:rgba(255,255,255,.028)}
+  .dl-name{display:flex;align-items:center;gap:9px;min-width:0}
+  .dl-state{width:25px;height:25px;border-radius:50%;display:grid;place-items:center;flex:none;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#a0a1b5}
+  .dl-state .ic{width:13px;height:13px}
+  .dl-state.dl{color:var(--yellow);border-color:rgba(245,197,24,.25);background:rgba(245,197,24,.08)}
+  .dl-state.done{color:var(--green);border-color:rgba(61,220,151,.25);background:rgba(61,220,151,.08)}
+  .dl-state.pause{color:#8f90a5}
+  .dl-state.err{color:var(--red);border-color:rgba(255,95,95,.25);background:rgba(255,95,95,.08)}
+  .dl-t{min-width:0}
+  .dl-title{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ededf4}
+  .dl-sub{font-size:10px;color:#77788e;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dl-prog{display:flex;align-items:center;gap:8px;min-width:0}
+  .dl-bar{flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+  .dl-bar i{display:block;height:100%;border-radius:99px;background:var(--yellow)}
+  .dl-bar.done i{background:var(--green)}
+  .dl-bar.pause i{background:#8d8ea3}
+  .dl-bar.err i{background:var(--red)}
+  .dl-pct{font-size:10.5px;color:#bcbdcc;font-variant-numeric:tabular-nums;width:30px;text-align:right;flex:none}
+  .dl-col{font-size:10.5px;color:#9a9bae;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dl-col.dim{color:#717288}
+  .dl-col .up{color:var(--yellow)}
+  .dl-caret{color:#7b7c92;display:grid;place-items:center;transition:transform .2s var(--ease)}
+  .dl-row.open .dl-caret{transform:rotate(180deg)}
+  .dl-detail{display:none;padding:0 13px 13px 47px}
+  .dl-row.open .dl-detail{display:block}
+  .dl-detail-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px;padding:11px 12px;border-radius:11px;background:rgba(255,255,255,.028);border:1px solid rgba(255,255,255,.06)}
+  .dl-detail-grid div{min-width:0}
+  .dl-detail-grid dt{font-size:9px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:#696a80;margin:0 0 3px}
+  .dl-detail-grid dd{margin:0;font-size:11px;color:#c9c9d7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dl-detail-actions{display:flex;gap:7px;margin-top:9px}
+  .dl-detail-actions .soft-btn{height:28px;font-size:11px;padding:0 10px}
+  .speed-panel{margin-top:13px;border-radius:16px;border:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.018));padding:14px}
+  .speed-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .speed-title{font-size:12.5px;font-weight:680;display:flex;align-items:center;gap:10px}
+  .speed-nums{display:flex;align-items:center;gap:13px;font-size:11px;color:#8d8ea3;font-variant-numeric:tabular-nums}
+  .speed-nums b{font-size:12.5px;font-weight:700;color:#f0f0f5}
+  .speed-nums .dll b{color:var(--yellow2)} .speed-nums .ull b{color:var(--teal)}
+  .speed.mode-up .num-dl,.speed:not(.mode-up) .num-ul{display:none}
+  .speed-body{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:center}
+  .chart{width:100%;height:110px;display:block;overflow:visible}
+  .speed.mode-up .chart-dl,.speed:not(.mode-up) .chart-ul{display:none}
+  .chart text{font-size:7.5px;fill:#64657a;font-family:inherit}
+  .dstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+  .dstat span{display:block;font-size:9px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:#6c6d82;margin-bottom:3px}
+  .dstat b{font-size:13.5px;font-weight:680;letter-spacing:-.015em;font-variant-numeric:tabular-nums;color:#ededf4}
+  .dstat b small{font-size:10px;font-weight:550;color:#8d8ea3;letter-spacing:0}
+
+  /* ============ responsive ============ */
+  @media (max-width:880px){
+    .app{--side-w:60px}
+    .side{padding:14px 8px 10px;gap:12px;align-items:stretch}
+    .brand{justify-content:center;padding:0}
+    .brand-txt,.nav-label,.nav-title,.nav-count,.lib-item span,.server-info,.user-info{display:none}
+    .nav-item{justify-content:center;padding:0}
+    .lib-list{display:none}
+    .server-card{padding:8px 0;align-items:center;justify-content:center;background:transparent;border:0}
+    .server-card .server-row{gap:0}
+    .server-host{display:none}
+    .user{justify-content:center;padding:0}
+    .hero{height:304px}
+    .hero-inner{left:18px;right:16px;bottom:16px}
+    .homebar{padding:0 16px}
+    .hero-title{font-size:31px}
+    .section{padding:14px 16px 0}
+    .page-pad{padding:16px 16px 0}
+    .wide-rail{grid-auto-columns:194px}
+    .poster-rail{grid-auto-columns:126px}
+    .mini{left:calc(var(--side-w) + 10px);right:10px}
+    .dl-main{grid-template-columns:minmax(140px,1.5fr) minmax(86px,1fr) 56px 60px 22px}
+    .dl-main .c-peers{display:none}
+  }
+  @media (max-width:640px){
+    .remote-grid{grid-template-columns:1fr}
+  }
+  @media (max-width:620px){
+    .app{height:690px;border-radius:16px}
+    .server-pill{display:none}
+    .hero{height:304px}
+    .hero-title{font-size:26px}
+    .hero-desc{font-size:11.5px}
+    .hero-dots{right:14px;bottom:14px}
+    .homebar{padding:0 12px}
+    .search kbd{display:none}
+    .poster-rail{grid-auto-columns:116px}
+    .wide-rail{grid-auto-columns:178px}
+    .mini .m-hide{display:none}
+    .mini-sub{display:none}
+    .p-pill{left:10px;top:10px}
+    .p-pill .sub{display:none}
+    .p-pill .lbl{display:none}
+    .p-skip{right:12px;bottom:118px}
+    .p-bottom{padding:76px 12px 12px}
+    .p-chip.txt{padding:0 6px}
+    .p-chip.txt .lbl-long{display:none}
+    .p-chip.icon{width:30px}
+    .p-ic{width:32px;height:32px}
+    .p-ic.big{width:36px;height:36px}
+    .p-vol .slider{display:none}
+    .dl-main{grid-template-columns:minmax(120px,1.5fr) minmax(74px,1fr) 46px 20px;gap:8px;padding:10px 11px}
+    .dl-main .c-size,.dl-main .c-peers{display:none}
+    .dl-detail{padding:0 11px 11px 11px}
+    .dl-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .speed-body{grid-template-columns:1fr;gap:12px}
+    .side-col{grid-template-columns:1fr}
+    .quick-row{grid-template-columns:repeat(2,1fr)}
+    .remote{padding:13px 11px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;animation:none!important}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ SVG sprite: icons + procedural artwork ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 4.8v14.4c0 .8.9 1.3 1.6.9l11-7.2c.6-.4.6-1.4 0-1.8l-11-7.2c-.7-.4-1.6.1-1.6.9Z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4.2" height="15" rx="1.1"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.1"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3.5 10.5 8.5-7 8.5 7"/><path d="M5.5 9.2V19a1.5 1.5 0 0 0 1.5 1.5h3.3v-5.2h3.4v5.2H17a1.5 1.5 0 0 0 1.5-1.5V9.2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.6 15.6 4.6 4.6"/></symbol>
+    <symbol id="i-lib" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></symbol>
+    <symbol id="i-remote" viewBox="0 0 24 24"><rect x="7" y="2.8" width="10" height="18.4" rx="3"/><circle cx="12" cy="8" r="1.7"/><path d="M9.5 12.5h5M9.5 15.5h5M9.5 18h3"/></symbol>
+    <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3.5v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 17.5v1.2A1.8 1.8 0 0 0 5.8 20.5h12.4a1.8 1.8 0 0 0 1.8-1.8v-1.2"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.6 1Z"/></symbol>
+    <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 5.5 6.5 6.5L9 18.5"/></symbol>
+    <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m5.5 9 6.5 6.5L18.5 9"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".9" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/></symbol>
+    <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.8v12.4l-4.8-3.7H4Z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a7.8 7.8 0 0 1 0 11"/></symbol>
+    <symbol id="i-cast" viewBox="0 0 24 24"><path d="M4 8.5V6.2A1.7 1.7 0 0 1 5.7 4.5h12.6A1.7 1.7 0 0 1 20 6.2v11.6a1.7 1.7 0 0 1-1.7 1.7h-5"/><path d="M4 12.5a8 8 0 0 1 8 8M4 16.2a4.3 4.3 0 0 1 4.3 4.3"/><circle cx="4.2" cy="20.3" r=".8" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-queue" viewBox="0 0 24 24"><path d="M4 6.5h11M4 11.5h11M4 16.5h7"/><path d="M16.5 13.2v5.3l4-2.65Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4.5H4.5V9M15 4.5h4.5V9M9 19.5H4.5V15M15 19.5h4.5V15"/></symbol>
+    <symbol id="i-skip-f" viewBox="0 0 24 24"><path d="M5.5 5.5v13l9-6.5Z" fill="currentColor" stroke="none"/><path d="M17.5 6v12"/></symbol>
+    <symbol id="i-skip-b" viewBox="0 0 24 24"><path d="M18.5 5.5v13l-9-6.5Z" fill="currentColor" stroke="none"/><path d="M6.5 6v12"/></symbol>
+    <symbol id="i-rw10" viewBox="0 0 24 24"><path d="M4.2 5v4.8h4.8"/><path d="M5.4 9.8a7.7 7.7 0 1 1 1.7 8.1"/></symbol>
+    <symbol id="i-ff10" viewBox="0 0 24 24"><path d="M19.8 5v4.8h-4.8"/><path d="M18.6 9.8a7.7 7.7 0 1 0-1.7 8.1"/></symbol>
+    <symbol id="i-skip-next" viewBox="0 0 24 24"><path d="m5.5 5.5 10 6.5-10 6.5Z"/><path d="M18 6v12"/></symbol>
+    <symbol id="i-arrow-u" viewBox="0 0 24 24"><path d="m6 14.5 6-6 6 6"/></symbol>
+    <symbol id="i-arrow-d" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+    <symbol id="i-arrow-l" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+    <symbol id="i-arrow-r" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+    <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 17v3"/></symbol>
+    <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4.5" y="5" width="15" height="10.5" rx="1.7"/><path d="M2.5 18.5h19"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7.5" y="3" width="9" height="18" rx="2.2"/><path d="M11 17.7h2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 5 4 10l5 5"/><path d="M4 10h9.5a6.5 6.5 0 0 1 0 13H10"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2H4.5Z"/><path d="M10 20.2a2.2 2.2 0 0 0 4 0"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 0 1-13 5.1M4.5 12a7.5 7.5 0 0 1 13-5.1"/><path d="M17.5 3.5v3.6h-3.6M6.5 20.5v-3.6h3.6"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.8 7l.8 12.2a1.5 1.5 0 0 0 1.5 1.3h5.8a1.5 1.5 0 0 0 1.5-1.3L17.2 7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.6 4.6L19 7.5"/></symbol>
+    <symbol id="i-pause-s" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 3.5 19h17Z"/><path d="M12 9.5v4.5"/><circle cx="12" cy="16.5" r=".9" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5V17a1.8 1.8 0 0 0 1.8 1.8h13.4A1.8 1.8 0 0 0 20.5 17V9a1.8 1.8 0 0 0-1.8-1.8h-7L9.8 5H5.3a1.8 1.8 0 0 0-1.8 1.8Z"/></symbol>
+
+    <!-- gradients -->
+    <linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0c1328"/><stop offset=".34" stop-color="#39234a"/>
+      <stop offset=".6" stop-color="#a5473e"/><stop offset=".79" stop-color="#ed913d"/>
+      <stop offset="1" stop-color="#ffd27a"/>
+    </linearGradient>
+    <radialGradient id="g-sun" cx=".5" cy=".42" r=".58">
+      <stop offset="0" stop-color="#fff8e3"/><stop offset=".55" stop-color="#ffd56e"/><stop offset="1" stop-color="#ff9a3c"/>
+    </radialGradient>
+    <radialGradient id="g-haze" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffb84d" stop-opacity=".52"/><stop offset="1" stop-color="#ffb84d" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="g-north" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#07101d"/><stop offset=".5" stop-color="#1b3349"/><stop offset="1" stop-color="#8a9db0"/>
+    </linearGradient>
+    <linearGradient id="g-ocean" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#051426"/><stop offset=".52" stop-color="#12364f"/><stop offset=".7" stop-color="#2a6875"/><stop offset="1" stop-color="#071521"/>
+    </linearGradient>
+    <linearGradient id="g-space" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#05060d"/><stop offset=".6" stop-color="#11162b"/><stop offset="1" stop-color="#2a2238"/>
+    </linearGradient>
+    <linearGradient id="g-red" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff5a3c"/><stop offset=".6" stop-color="#f07a35"/><stop offset="1" stop-color="#f5c518"/>
+    </linearGradient>
+    <linearGradient id="g-city" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b0d22"/><stop offset=".58" stop-color="#2a2048"/><stop offset="1" stop-color="#4b2a4d"/>
+    </linearGradient>
+    <linearGradient id="g-chart" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f5c518" stop-opacity=".32"/><stop offset="1" stop-color="#f5c518" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="g-chart-teal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#57d3cc" stop-opacity=".28"/><stop offset="1" stop-color="#57d3cc" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- hero / player scene -->
+    <symbol id="art-horizon-wide" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMid slice">
+      <rect width="1200" height="520" fill="url(#g-sky)"/>
+      <ellipse cx="775" cy="330" rx="480" ry="145" fill="url(#g-haze)"/>
+      <circle cx="775" cy="292" r="102" fill="url(#g-sun)"/>
+      <rect x="0" y="336" width="1200" height="30" fill="#ffd489" opacity=".16"/>
+      <path d="M0 356 L0 328 L86 319 L152 333 L214 316 L292 332 L356 323 L436 340 L514 330 L596 344 L686 334 L756 346 L838 336 L918 345 L1000 330 L1080 341 L1200 324 L1200 388 L0 388 Z" fill="#3c2238" opacity=".74"/>
+      <path d="M0 388 L0 357 L116 346 L208 359 L308 344 L410 361 L518 352 L640 365 L760 354 L880 367 L990 352 L1100 363 L1200 350 L1200 424 L0 424 Z" fill="#231528"/>
+      <path d="M0 432 C142 400 250 393 382 409 C522 425 642 393 782 403 C902 411 1022 391 1200 409 L1200 520 L0 520 Z" fill="#110d18"/>
+      <path d="M0 472 C180 443 332 454 502 463 C702 475 882 439 1052 449 C1122 453 1170 446 1200 442 L1200 520 L0 520 Z" fill="#07080c"/>
+      <!-- lone figure watching the horizon -->
+      <g fill="#05060a">
+        <circle cx="1000" cy="342" r="6.2"/>
+        <path d="M992 350 C996 347 1005 347 1009 350 L1017 392 L1012 393 L1006 365 L1004 398 L994 398 L993 368 L984 390 L980 388 Z"/>
+      </g>
+      <g fill="none" stroke="#201426" stroke-width="2" stroke-linecap="round" opacity=".6">
+        <path d="M612 212 q6 -6 12 0 q6 -6 12 0"/><path d="M652 190 q5 -5 10 0 q5 -5 10 0"/><path d="M586 180 q4 -4 8 0 q4 -4 8 0"/>
+      </g>
+    </symbol>
+
+    <!-- player scene (square/wide crop safe: sun left, figure right) -->
+    <symbol id="art-horizon-player" viewBox="0 0 900 760" preserveAspectRatio="xMidYMid slice">
+      <rect width="900" height="760" fill="url(#g-sky)"/>
+      <ellipse cx="354" cy="388" rx="520" ry="214" fill="url(#g-haze)"/>
+      <circle cx="354" cy="322" r="124" fill="url(#g-sun)"/>
+      <rect x="0" y="410" width="900" height="34" fill="#ffd489" opacity=".16"/>
+      <path d="M0 472 L0 440 L58 430 L104 442 L150 422 L202 440 L250 432 L300 448 L350 438 L402 452 L454 442 L505 454 L558 444 L610 454 L662 440 L712 450 L760 434 L810 446 L860 436 L900 442 L900 534 L0 534 Z" fill="#3c2238" opacity=".74"/>
+      <path d="M0 530 L0 488 L76 478 L138 492 L206 476 L274 494 L346 484 L430 498 L512 488 L588 500 L664 488 L738 500 L812 486 L870 496 L900 488 L900 604 L0 604 Z" fill="#231528"/>
+      <path d="M0 602 C110 568 190 562 290 576 C396 590 486 564 592 572 C680 578 770 558 900 576 L900 760 L0 760 Z" fill="#110d18"/>
+      <path d="M0 694 C140 652 260 668 398 680 C540 692 680 654 900 650 L900 760 L0 760 Z" fill="#07080c"/>
+      <g fill="#05060a">
+        <circle cx="636" cy="414" r="8"/>
+        <path d="M624 425 C630 420 643 420 649 425 L659 484 L651 486 L643 447 L641 494 L629 494 L627 449 L615 482 L609 480 Z"/>
+      </g>
+      <g fill="none" stroke="#201426" stroke-width="2.4" stroke-linecap="round" opacity=".6">
+        <path d="M520 252 q7 -7 14 0 q7 -7 14 0"/><path d="M566 224 q6 -6 12 0 q6 -6 12 0"/><path d="M492 214 q5 -5 10 0 q5 -5 10 0"/>
+      </g>
+    </symbol>
+
+    <!-- poster 1: sunset horizon -->
+    <symbol id="post-1" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice">
+      <rect width="300" height="450" fill="url(#g-sky)"/>
+      <ellipse cx="190" cy="230" rx="150" ry="62" fill="url(#g-haze)"/>
+      <circle cx="190" cy="206" r="54" fill="url(#g-sun)"/>
+      <path d="M0 260 L0 238 L44 230 L82 240 L128 224 L174 238 L214 228 L260 238 L300 228 L300 286 L0 286 Z" fill="#3a2136" opacity=".78"/>
+      <path d="M0 296 C80 272 142 280 210 286 C252 290 280 280 300 274 L300 450 L0 450 Z" fill="#120d18"/>
+      <path d="M0 362 C90 330 190 344 300 318 L300 450 L0 450 Z" fill="#07080c"/>
+      <circle cx="242" cy="286" r="4.2" fill="#05060a"/>
+      <path d="M236 292 C239 290 246 290 249 292 L254 318 L250 319 L246 302 L245 324 L237 324 L237 304 L230 318 L227 317 Z" fill="#05060a"/>
+    </symbol>
+
+    <!-- poster 2: northern wind -->
+    <symbol id="post-2" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice">
+      <rect width="300" height="450" fill="url(#g-north)"/>
+      <path d="M26 128 C96 62 204 56 282 104" fill="none" stroke="#f5d76e" stroke-width="6" stroke-linecap="round" opacity=".8"/>
+      <path d="M42 146 C110 92 196 86 264 122" fill="none" stroke="#f5d76e" stroke-width="2.4" stroke-linecap="round" opacity=".45"/>
+      <g fill="#e8ecf2" opacity=".5"><circle cx="52" cy="60" r="1.2"/><circle cx="116" cy="38" r="1"/><circle cx="230" cy="52" r="1.3"/><circle cx="262" cy="168" r="1"/><circle cx="74" cy="110" r=".9"/></g>
+      <path d="M0 330 L62 206 L108 268 L176 152 L242 258 L300 196 L300 450 L0 450 Z" fill="#0d1724"/>
+      <path d="M176 152 L191 177 L180 181 L171 172 L162 184 L150 176 Z" fill="#cfd9e4" opacity=".65"/>
+      <path d="M0 372 C70 340 150 356 224 338 C258 330 282 322 300 318 L300 450 L0 450 Z" fill="#080e17"/>
+    </symbol>
+
+    <!-- poster 3: quiet ocean -->
+    <symbol id="post-3" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice">
+      <rect width="300" height="450" fill="url(#g-ocean)"/>
+      <circle cx="206" cy="156" r="39" fill="#f3e7c2" opacity=".94"/>
+      <rect x="0" y="264" width="300" height="186" fill="#071a29"/>
+      <g fill="#f3e7c2" opacity=".4">
+        <rect x="188" y="282" width="38" height="3" rx="1.5"/><rect x="194" y="298" width="26" height="2.4" rx="1.2"/>
+        <rect x="182" y="314" width="50" height="2.4" rx="1.2" opacity=".65"/><rect x="197" y="330" width="20" height="2" rx="1" opacity=".5"/>
+      </g>
+      <path d="M0 374 C64 352 128 348 196 362 C238 370 272 360 300 350 L300 450 L0 450 Z" fill="#06111c"/>
+      <path d="M0 414 C92 390 196 398 300 378 L300 450 L0 450 Z" fill="#04090f"/>
+      <g fill="none" stroke="#9cc4cf" stroke-width="1.6" stroke-linecap="round" opacity=".4"><path d="M58 94 q6 -6 12 0 q6 -6 12 0"/><path d="M94 72 q5 -5 10 0 q5 -5 10 0"/></g>
+    </symbol>
+
+    <!-- poster 4: station 7 -->
+    <symbol id="post-4" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice">
+      <rect width="300" height="450" fill="url(#g-space)"/>
+      <g fill="#fff" opacity=".7"><circle cx="44" cy="60" r="1.4"/><circle cx="96" cy="112" r="1"/><circle cx="150" cy="42" r="1.6"/><circle cx="224" cy="88" r="1.1"/><circle cx="262" cy="48" r="1.3"/><circle cx="72" cy="170" r=".9"/><circle cx="204" cy="168" r="1"/><circle cx="250" cy="210" r=".8"/></g>
+      <circle cx="162" cy="446" r="218" fill="#0b1122"/>
+      <path d="M-14 402 A218 218 0 0 1 300 246" fill="none" stroke="#f5b942" stroke-width="3.5" opacity=".72"/>
+      <circle cx="162" cy="446" r="218" fill="none" stroke="#ffffff" stroke-width="1" opacity=".1"/>
+      <g transform="translate(214 122) rotate(-24)" fill="#d9dcea">
+        <rect x="-18" y="-2" width="36" height="4" rx="1.6"/>
+        <rect x="-30" y="-7" width="12" height="14" rx="1.5" fill="#5a6c9c"/>
+        <rect x="18" y="-7" width="12" height="14" rx="1.5" fill="#5a6c9c"/>
+        <circle cx="0" cy="-3.6" r="2.3" fill="#f5c518"/>
+      </g>
+    </symbol>
+
+    <!-- poster 5: red line -->
+    <symbol id="post-5" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice">
+      <rect width="300" height="450" fill="#120f15"/>
+      <rect width="300" height="450" fill="url(#g-city)" opacity=".45"/>
+      <path d="M-40 380 L330 92 L344 112 L-26 404 Z" fill="url(#g-red)" opacity=".92"/>
+      <path d="M36 300 L104 300 L104 370 L36 370 Z" fill="#0b0a0f" opacity=".86"/>
+      <path d="M198 138 L242 138 L242 184 L198 184 Z" fill="#0d0b11" opacity=".8"/>
+      <path d="M0 400 C94 372 196 386 300 356 L300 450 L0 450 Z" fill="#08070b"/>
+    </symbol>
+
+    <!-- poster 6: night city -->
+    <symbol id="post-6" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice">
+      <rect width="300" height="450" fill="url(#g-city)"/>
+      <circle cx="216" cy="126" r="34" fill="#f4e6c0" opacity=".88"/>
+      <circle cx="228" cy="118" r="31" fill="#231b3d"/>
+      <g fill="#0b0c1a">
+        <rect x="0" y="286" width="44" height="164"/><rect x="38" y="248" width="42" height="202"/>
+        <rect x="76" y="300" width="34" height="150"/><rect x="108" y="226" width="48" height="224"/>
+        <rect x="152" y="272" width="36" height="178"/><rect x="184" y="240" width="44" height="210"/>
+        <rect x="226" y="296" width="36" height="154"/><rect x="260" y="260" width="40" height="190"/>
+      </g>
+      <g fill="#f5c518" opacity=".82">
+        <rect x="16" y="306" width="5" height="7"/><rect x="28" y="322" width="5" height="7"/><rect x="50" y="270" width="5" height="7"/>
+        <rect x="64" y="300" width="5" height="7"/><rect x="52" y="334" width="5" height="7"/><rect x="122" y="250" width="5" height="7"/>
+        <rect x="138" y="276" width="5" height="7"/><rect x="118" y="306" width="5" height="7"/><rect x="198" y="264" width="5" height="7"/>
+        <rect x="212" y="292" width="5" height="7"/><rect x="244" y="320" width="5" height="7"/><rect x="274" y="286" width="5" height="7"/>
+        <rect x="136" y="336" width="5" height="7" opacity=".6"/><rect x="200" y="330" width="5" height="7" opacity=".6"/>
+      </g>
+      <path d="M0 414 C92 398 206 402 300 388 L300 450 L0 450 Z" fill="#07070e"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <div class="demo-head">
+    <div>
+      <div class="demo-eyebrow">Vesper · визуальный концепт по Dribbble</div>
+      <div class="demo-title">Кинематографичная библиотека <span>· стекло · жёлтый акцент</span></div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Экраны демо">
+      <button class="tab on" role="tab" data-view="home">Главная</button>
+      <button class="tab" role="tab" data-view="player">Плеер</button>
+      <button class="tab" role="tab" data-view="remote">Пульт</button>
+      <button class="tab" role="tab" data-view="downloads">Загрузки</button>
+    </div>
+  </div>
+
+  <div class="app" id="app" data-view="home">
+    <div class="titlebar">
+      <div class="lights"><i></i><i></i><i></i></div>
+      <div class="server-pill"><i class="dot"></i>Jellyfin&nbsp;·&nbsp;jellyfin.example.com</div>
+      <div class="tb-right">
+        <button class="tb-ic" title="Уведомления"><svg class="ic ic-sm"><use href="#i-bell"/></svg></button>
+        <button class="tb-ic" title="Настройки"><svg class="ic ic-sm"><use href="#i-settings"/></svg></button>
+      </div>
+    </div>
+
+    <div class="shell">
+      <!-- ============ sidebar ============ -->
+      <aside class="side">
+        <div class="brand">
+          <div class="logo"><svg viewBox="0 0 24 24"><path d="M4 4h4.6l3.4 9.6L15.4 4H20l-6.3 16h-3.4Z"/></svg></div>
+          <div class="brand-txt">
+            <div class="brand-name">Vesper</div>
+            <div class="brand-sub">JELLYFIN CLIENT</div>
+          </div>
+        </div>
+        <nav class="nav">
+          <div class="nav-title">Обзор</div>
+          <button class="nav-item on" data-nav="home"><svg class="ic"><use href="#i-home"/></svg><span class="nav-label">Главная</span></button>
+          <button class="nav-item" data-nav="home"><svg class="ic"><use href="#i-search"/></svg><span class="nav-label">Поиск</span></button>
+          <button class="nav-item" data-nav="home"><svg class="ic"><use href="#i-lib"/></svg><span class="nav-label">Медиатека</span></button>
+          <button class="nav-item" data-nav="remote"><svg class="ic"><use href="#i-remote"/></svg><span class="nav-label">Пульт</span><span class="nav-count">2</span></button>
+          <button class="nav-item" data-nav="downloads"><svg class="ic"><use href="#i-dl"/></svg><span class="nav-label">Загрузки</span><span class="nav-count">3</span></button>
+          <button class="nav-item" data-nav="home"><svg class="ic"><use href="#i-settings"/></svg><span class="nav-label">Настройки</span></button>
+        </nav>
+        <div>
+          <div class="nav-title">Библиотеки</div>
+          <div class="lib-list">
+            <button class="lib-item"><b>Фильмы</b><span>284</span></button>
+            <button class="lib-item"><b>Сериалы</b><span>96</span></button>
+            <button class="lib-item"><b>Аудио</b><span>41</span></button>
+          </div>
+        </div>
+        <div class="side-foot">
+          <div class="server-card">
+            <div class="server-row"><i class="dot"></i><span class="server-info">Сервер онлайн</span></div>
+            <div class="server-host">jellyfin.example.com</div>
+          </div>
+          <div class="user">
+            <div class="avatar">K</div>
+            <div class="user-info"><div class="user-name">Kirill</div><div class="user-role">Пользователь</div></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ============ main ============ -->
+      <main class="main">
+        <!-- HOME -->
+        <section class="view view-home active" data-view="home">
+          <div class="hero">
+            <div class="hero-art"><svg viewBox="0 0 1200 520" preserveAspectRatio="xMidYMid slice"><use href="#art-horizon-wide"/></svg></div>
+            <div class="homebar">
+              <div class="search"><svg class="ic"><use href="#i-search"/></svg><span>Поиск по библиотеке…</span><kbd>⌘K</kbd></div>
+              <div class="grow"></div>
+              <button class="glass-ic" title="Трансляция"><svg class="ic ic-sm"><use href="#i-cast"/></svg></button>
+              <button class="glass-ic" title="Очередь"><svg class="ic ic-sm"><use href="#i-queue"/></svg></button>
+            </div>
+            <div class="hero-inner">
+              <div class="hero-kicker"><i></i>Сериал · новый сезон</div>
+              <h1 class="hero-title">Последний горизонт</h1>
+              <div class="hero-meta">
+                <span class="meta-pill acc">4K</span>
+                <span class="meta-pill">HDR</span>
+                <span class="sep">·</span><span class="meta-pill" style="background:none;border:0;padding:0;color:#c9c9d8">2026</span>
+                <span class="sep">·</span><span class="meta-pill" style="background:none;border:0;padding:0;color:#c9c9d8">18+</span>
+                <span class="sep">·</span><span class="meta-pill" style="background:none;border:0;padding:0;color:#c9c9d8">2 сезона</span>
+                <span class="sep">·</span><span class="meta-pill" style="background:none;border:0;padding:0;color:#c9c9d8">Dolby Atmos</span>
+              </div>
+              <p class="hero-desc">После падения последнего орбитального лифта инженер идёт через мёртвые равнины к единственному работающему маяку на другом краю континента.</p>
+              <div class="hero-actions">
+                <button class="btn-hero primary" data-nav="player"><svg class="ic"><use href="#i-play"/></svg>Смотреть</button>
+                <button class="btn-hero ghost"><svg class="ic ic-sm"><use href="#i-info"/></svg>Подробнее</button>
+              </div>
+            </div>
+            <div class="hero-dots"><i class="on"></i><i></i><i></i><i></i></div>
+          </div>
+
+          <div class="section">
+            <div class="sec-head">
+              <div class="sec-title">Продолжить просмотр <small>3</small></div>
+              <button class="sec-more">Все<svg class="ic"><use href="#i-chev-r"/></svg></button>
+            </div>
+            <div class="rail wide-rail">
+              <button class="wcard" data-nav="player">
+                <div class="w-art">
+                  <svg class="art" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice"><use href="#post-1"/></svg>
+                  <span class="w-badge">4K · HDR</span>
+                  <span class="w-ep">S02 E04 · Тихий берег</span>
+                  <span class="w-play"><svg class="ic ic-fill"><use href="#i-play"/></svg></span>
+                  <span class="w-prog"><i style="width:42%"></i></span>
+                </div>
+                <div class="card-meta">
+                  <div class="card-title">Последний горизонт</div>
+                  <div class="card-sub">осталось 28 мин · HDRezka Studio</div>
+                </div>
+              </button>
+              <button class="wcard" data-nav="player">
+                <div class="w-art">
+                  <svg class="art" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice"><use href="#post-2"/></svg>
+                  <span class="w-badge">1080p</span>
+                  <span class="w-ep">S01 E07 · Перевал</span>
+                  <span class="w-play"><svg class="ic ic-fill"><use href="#i-play"/></svg></span>
+                  <span class="w-prog"><i style="width:71%"></i></span>
+                </div>
+                <div class="card-meta">
+                  <div class="card-title">Северный ветер</div>
+                  <div class="card-sub">осталось 14 мин · LostFilm</div>
+                </div>
+              </button>
+              <button class="wcard" data-nav="player">
+                <div class="w-art">
+                  <svg class="art" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice"><use href="#post-3"/></svg>
+                  <span class="w-badge">4K</span>
+                  <span class="w-ep">Фильм</span>
+                  <span class="w-play"><svg class="ic ic-fill"><use href="#i-play"/></svg></span>
+                  <span class="w-prog"><i style="width:18%"></i></span>
+                </div>
+                <div class="card-meta">
+                  <div class="card-title">Тихий океан</div>
+                  <div class="card-sub">осталось 1 ч 42 мин · Jaskier</div>
+                </div>
+              </button>
+              <button class="wcard" data-nav="player">
+                <div class="w-art">
+                  <svg class="art" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice"><use href="#post-4"/></svg>
+                  <span class="w-badge">4K · DV</span>
+                  <span class="w-ep">S01 E03 · Орбита</span>
+                  <span class="w-play"><svg class="ic ic-fill"><use href="#i-play"/></svg></span>
+                  <span class="w-prog"><i style="width:64%"></i></span>
+                </div>
+                <div class="card-meta">
+                  <div class="card-title">Станция 7</div>
+                  <div class="card-sub">осталось 19 мин · Jaskier</div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="sec-head">
+              <div class="sec-title">Недавно в библиотеке</div>
+              <button class="sec-more">Открыть медиатеку<svg class="ic"><use href="#i-chev-r"/></svg></button>
+            </div>
+            <div class="rail poster-rail">
+              <button class="pcard" data-nav="player">
+                <div class="p-art">
+                  <svg class="art" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice"><use href="#post-4"/></svg>
+                  <span class="p-q y">4K</span><span class="p-play"><svg class="ic ic-fill"><use href="#i-play"/></svg></span>
+                </div>
+                <div class="card-meta"><div class="card-title">Станция 7</div><div class="card-sub">2026 · Фантастика</div></div>
+              </button>
+              <button class="pcard" data-nav="player">
+                <div class="p-art">
+                  <svg class="art" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice"><use href="#post-5"/></svg>
+                  <span class="p-q">HD</span><span class="p-play"><svg class="ic ic-fill"><use href="#i-play"/></svg></span>
+                </div>
+                <div class="card-meta"><div class="card-title">Красная линия</div><div class="card-sub">2025 · Триллер</div></div>
+              </button>
+              <button class="pcard" data-nav="player">
+                <div class="p-art">
+                  <svg class="art" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice"><use href="#post-6"/></svg>
+                  <span class="p-q y">4K</span><span class="p-play"><svg class="ic ic-fill"><use href="#i-play"/></svg></span>
+                </div>
+                <div class="card-meta"><div class="card-title">Ночной город</div><div class="card-sub">2026 · Драма</div></div>
+              </button>
+              <button class="pcard" data-nav="player">
+                <div class="p-art">
+                  <svg class="art" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice"><use href="#post-2"/></svg>
+                  <span class="p-q">1080p</span><span class="p-play"><svg class="ic ic-fill"><use href="#i-play"/></svg></span>
+                </div>
+                <div class="card-meta"><div class="card-title">Северный ветер</div><div class="card-sub">2024 · 2 сезона</div></div>
+              </button>
+              <button class="pcard" data-nav="player">
+                <div class="p-art">
+                  <svg class="art" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice"><use href="#post-3"/></svg>
+                  <span class="p-q">1080p</span><span class="p-play"><svg class="ic ic-fill"><use href="#i-play"/></svg></span>
+                </div>
+                <div class="card-meta"><div class="card-title">Тихий океан</div><div class="card-sub">2025 · Драма</div></div>
+              </button>
+              <button class="pcard" data-nav="player">
+                <div class="p-art">
+                  <svg class="art" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice"><use href="#post-5"/></svg>
+                  <span class="p-q y">4K</span><span class="p-play"><svg class="ic ic-fill"><use href="#i-play"/></svg></span>
+                </div>
+                <div class="card-meta"><div class="card-title">Меридиан</div><div class="card-sub">2026 · Детектив</div></div>
+              </button>
+              <button class="pcard" data-nav="player">
+                <div class="p-art">
+                  <svg class="art" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice"><use href="#post-6"/></svg>
+                  <span class="p-q">HD</span><span class="p-play"><svg class="ic ic-fill"><use href="#i-play"/></svg></span>
+                </div>
+                <div class="card-meta"><div class="card-title">Глубина</div><div class="card-sub">2023 · Триллер</div></div>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- PLAYER -->
+        <section class="view view-player" data-view="player">
+          <div class="player">
+            <div class="screen"><svg viewBox="0 0 900 760" preserveAspectRatio="xMidYMid slice"><use href="#art-horizon-player"/></svg></div>
+
+            <div class="p-pill">
+              <button class="x" data-nav="home" title="Закрыть плеер"><svg class="ic ic-sm"><use href="#i-x"/></svg></button>
+              <span class="lbl">Просмотр</span>
+              <span class="thumb"><svg class="art" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice"><use href="#post-1"/></svg></span>
+              <div><div class="name">Последний горизонт</div><div class="sub">S02 E04 · Тихий берег</div></div>
+            </div>
+
+            <button class="p-skip"><svg class="ic"><use href="#i-skip-f"/></svg>Пропустить рекламу</button>
+
+            <div class="p-bottom">
+              <div class="p-times"><span id="pCur">21:54</span><span>52:10</span></div>
+              <div class="p-track" id="pTrack" title="Перемотка">
+                <div class="p-rail"><div class="p-fill"></div></div>
+                <span class="p-seg intro" title="Заставка"></span>
+                <span class="p-seg ad" title="Реклама"></span>
+                <span class="p-seg outro" title="Титры"></span>
+                <span class="p-knob"></span>
+              </div>
+              <div class="p-controls">
+                <div class="p-left">
+                  <button class="p-ic big js-play-toggle" title="Пауза"><svg class="ic ic-fill"><use href="#i-pause"/></svg></button>
+                  <button class="p-ic skip10" title="Назад на 10 секунд"><svg class="ic"><use href="#i-rw10"/></svg><span>10</span></button>
+                  <button class="p-ic skip10" title="Вперёд на 10 секунд"><svg class="ic"><use href="#i-ff10"/></svg><span>10</span></button>
+                  <div class="p-vol">
+                    <button class="p-ic" title="Громкость"><svg class="ic"><use href="#i-vol"/></svg></button>
+                    <div class="slider"><div class="vol-rail"><div class="vol-fill"></div><div class="vol-knob"></div></div></div>
+                  </div>
+                </div>
+                <div class="p-right">
+                  <button class="p-chip txt" title="Озвучка"><svg class="ic"><use href="#i-mic"/></svg><span class="lbl-long">HDRezka Studio</span><svg class="ic chev"><use href="#i-chev-d"/></svg></button>
+                  <button class="p-chip txt" title="Масштаб: авто"><span>Авто</span></button>
+                  <button class="p-chip txt" id="pSpeed" title="Скорость"><span>1×</span><svg class="ic chev"><use href="#i-chev-d"/></svg></button>
+                  <button class="p-chip icon" title="Трансляция"><svg class="ic"><use href="#i-cast"/></svg></button>
+                  <button class="p-chip icon rel" title="Очередь"><svg class="ic"><use href="#i-queue"/></svg><span class="badge">1</span></button>
+                  <button class="p-chip icon" title="Во весь экран"><svg class="ic"><use href="#i-expand"/></svg></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- REMOTE -->
+        <section class="view view-remote" data-view="remote">
+          <div class="page-pad">
+            <div class="page-head">
+              <div><div class="eyebrow y">Управление</div><h2>Пульт</h2></div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <span class="chip"><i class="dot"></i>2 клиента в сети</span>
+                <button class="soft-btn" title="Обновить"><svg class="ic ic-sm"><use href="#i-refresh"/></svg></button>
+              </div>
+            </div>
+
+            <div class="remote-grid">
+              <div class="glass-card remote">
+                <div class="np">
+                  <div class="np-top">
+                    <div class="np-thumb"><svg class="art" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice"><use href="#post-1"/></svg></div>
+                    <div class="np-text">
+                      <div class="np-label"><i class="dot y"></i>Сейчас играет на ТВ</div>
+                      <div class="np-title">Последний горизонт</div>
+                      <div class="np-sub">S02 E04 · HDRezka Studio · 4K HDR</div>
+                    </div>
+                    <button class="r-btn" title="Звук"><svg class="ic"><use href="#i-vol"/></svg></button>
+                  </div>
+                  <div class="np-prog"><i></i></div>
+                  <div class="np-times"><span>21:54</span><span>52:10</span></div>
+                </div>
+
+                <div class="devices">
+                  <button class="dev"><svg class="ic"><use href="#i-laptop"/></svg>MacBook</button>
+                  <button class="dev on"><svg class="ic"><use href="#i-tv"/></svg>ТВ в гостиной</button>
+                  <button class="dev"><svg class="ic"><use href="#i-phone"/></svg>Android TV</button>
+                </div>
+
+                <div class="dpad" aria-label="Навигация">
+                  <button class="dbtn d-up" title="Вверх"><svg class="ic"><use href="#i-arrow-u"/></svg></button>
+                  <button class="dbtn d-left" title="Влево"><svg class="ic"><use href="#i-arrow-l"/></svg></button>
+                  <button class="d-ok" title="Выбрать">OK</button>
+                  <button class="dbtn d-right" title="Вправо"><svg class="ic"><use href="#i-arrow-r"/></svg></button>
+                  <button class="dbtn d-down" title="Вниз"><svg class="ic"><use href="#i-arrow-d"/></svg></button>
+                </div>
+
+                <div class="r-transport">
+                  <button class="r-btn" title="Предыдущая"><svg class="ic"><use href="#i-skip-b"/></svg></button>
+                  <button class="r-btn skip10" title="−10 секунд"><svg class="ic"><use href="#i-rw10"/></svg><span>10</span></button>
+                  <button class="r-play js-play-toggle" title="Пауза"><svg class="ic ic-fill"><use href="#i-pause"/></svg></button>
+                  <button class="r-btn skip10" title="+10 секунд"><svg class="ic"><use href="#i-ff10"/></svg><span>10</span></button>
+                  <button class="r-btn" title="Следующая"><svg class="ic"><use href="#i-skip-next"/></svg></button>
+                </div>
+
+                <div class="r-vol">
+                  <button class="r-btn" title="Тише"><svg class="ic ic-sm"><use href="#i-vol"/></svg></button>
+                  <div class="r-vol-rail"><div class="r-vol-fill"></div><div class="r-vol-knob"></div></div>
+                  <span class="r-vol-pct">68%</span>
+                </div>
+
+                <div class="quick-row">
+                  <button class="qbtn"><svg class="ic"><use href="#i-home"/></svg>Домой</button>
+                  <button class="qbtn"><svg class="ic"><use href="#i-back"/></svg>Назад</button>
+                  <button class="qbtn"><svg class="ic"><use href="#i-menu"/></svg>Меню</button>
+                  <button class="qbtn"><svg class="ic"><use href="#i-info"/></svg>Инфо</button>
+                </div>
+              </div>
+
+              <div class="side-col">
+                <div class="glass-card side-card">
+                  <div class="side-title">Сеансы <small>3 устройства</small></div>
+                  <div class="sess on">
+                    <div class="sess-ic"><svg class="ic"><use href="#i-tv"/></svg></div>
+                    <div class="sess-txt"><div class="sess-name">ТВ в гостиной</div><div class="sess-sub">Воспроизводит · S02 E04</div></div>
+                    <div class="sess-state"><i class="dot y"></i>12 мс</div>
+                  </div>
+                  <div class="sess">
+                    <div class="sess-ic"><svg class="ic"><use href="#i-laptop"/></svg></div>
+                    <div class="sess-txt"><div class="sess-name">MacBook Air</div><div class="sess-sub">Это устройство · пульт</div></div>
+                    <div class="sess-state"><i class="dot"></i>онлайн</div>
+                  </div>
+                  <div class="sess">
+                    <div class="sess-ic"><svg class="ic"><use href="#i-phone"/></svg></div>
+                    <div class="sess-txt"><div class="sess-name">Android TV · кухня</div><div class="sess-sub">Ожидание · 28 мс</div></div>
+                    <div class="sess-state"><i class="dot m"></i>простой</div>
+                  </div>
+                </div>
+                <div class="glass-card side-card">
+                  <div class="side-title">Далее в очереди <small>2</small></div>
+                  <div class="queue">
+                    <button class="qitem">
+                      <span class="qthumb"><svg class="art" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice"><use href="#post-2"/></svg></span>
+                      <span class="qtext"><span class="qtitle">S02 E05 · Северный склон</span><span class="qsub">1080p · LostFilm</span></span>
+                      <span class="qtime">49:12</span>
+                    </button>
+                    <button class="qitem">
+                      <span class="qthumb"><svg class="art" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice"><use href="#post-3"/></svg></span>
+                      <span class="qtext"><span class="qtitle">S02 E06 · Маяк</span><span class="qsub">1080p · LostFilm</span></span>
+                      <span class="qtime">51:40</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="glass-card lib-note">
+                  <b>Синхронизация:</b> пауза, перемотка и выбор озвучки применяются на всех клиентах в комнате.
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- DOWNLOADS -->
+        <section class="view view-downloads" data-view="downloads">
+          <div class="page-pad">
+            <div class="page-head">
+              <div><div class="eyebrow y">qBittorrent</div><h2>Загрузки</h2></div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <span class="chip"><i class="dot"></i>Подключён</span>
+                <button class="btn-y"><svg class="ic ic-sm"><use href="#i-plus"/></svg>Добавить</button>
+              </div>
+            </div>
+
+            <div class="dl-toolbar">
+              <div class="seg gold" id="dlTabs">
+                <button class="on">Все</button>
+                <button>Скачиваются</button>
+                <button>Завершённые</button>
+                <button>На паузе</button>
+              </div>
+              <div class="dl-search"><svg class="ic"><use href="#i-search"/></svg><span>Поиск раздачи…</span></div>
+            </div>
+
+            <div class="dl-card">
+              <!-- row 1: downloading + expanded -->
+              <div class="dl-row open">
+                <div class="dl-main">
+                  <div class="dl-name">
+                    <span class="dl-state dl"><svg class="ic ic-fill"><use href="#i-arrow-d"/></svg></span>
+                    <div class="dl-t"><div class="dl-title">Последний горизонт — 2 сезон (2160p)</div><div class="dl-sub">Фильмы и сериалы · 42.8 ГБ</div></div>
+                  </div>
+                  <div class="dl-prog"><div class="dl-bar"><i style="width:72%"></i></div><span class="dl-pct">72%</span></div>
+                  <div class="dl-col c-size">30.8 ГБ</div>
+                  <div class="dl-col dim">18 мин</div>
+                  <div class="dl-col c-peers">118 / 342</div>
+                  <button class="dl-caret" title="Детали"><svg class="ic ic-sm"><use href="#i-chev-d"/></svg></button>
+                </div>
+                <div class="dl-detail">
+                  <div class="dl-detail-grid">
+                    <div><dt>Категория</dt><dd>Сериалы</dd></div>
+                    <div><dt>Скорость</dt><dd><span class="up">↓ 14.2 МБ/с</span></dd></div>
+                    <div><dt>Ратио</dt><dd>0.42</dd></div>
+                    <div><dt>Добавлено</dt><dd>сегодня, 14:02</dd></div>
+                    <div style="grid-column:span 2"><dt>Путь</dt><dd>/Volumes/Media/Series/Last Horizon/S02/</dd></div>
+                    <div><dt>Скачано</dt><dd>30.8 из 42.8 ГБ</dd></div>
+                    <div><dt>Сиды / пиры</dt><dd>118 / 342</dd></div>
+                  </div>
+                  <div class="dl-detail-actions">
+                    <button class="soft-btn"><svg class="ic ic-sm"><use href="#i-pause-s"/></svg>Пауза</button>
+                    <button class="soft-btn"><svg class="ic ic-sm"><use href="#i-folder"/></svg>Открыть папку</button>
+                    <button class="soft-btn" style="color:#ff8a8a"><svg class="ic ic-sm"><use href="#i-trash"/></svg>Удалить</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- row 2: completed -->
+              <div class="dl-row">
+                <div class="dl-main">
+                  <div class="dl-name">
+                    <span class="dl-state done"><svg class="ic"><use href="#i-check"/></svg></span>
+                    <div class="dl-t"><div class="dl-title">Северный ветер — 1 сезон (1080p)</div><div class="dl-sub">Сериалы · 18.4 ГБ</div></div>
+                  </div>
+                  <div class="dl-prog"><div class="dl-bar done"><i style="width:100%"></i></div><span class="dl-pct">100%</span></div>
+                  <div class="dl-col c-size">18.4 ГБ</div>
+                  <div class="dl-col dim">Готово</div>
+                  <div class="dl-col c-peers">64 / 128</div>
+                  <button class="dl-caret" title="Детали"><svg class="ic ic-sm"><use href="#i-chev-d"/></svg></button>
+                </div>
+                <div class="dl-detail"><div class="dl-detail-grid"><div><dt>Статус</dt><dd>Раздаётся</dd></div><div><dt>Ратио</dt><dd>1.84</dd></div><div><dt>Время</dt><dd>2 ч 41 м</dd></div><div><dt>Категория</dt><dd>Сериалы</dd></div></div></div>
+              </div>
+
+              <!-- row 3: paused -->
+              <div class="dl-row">
+                <div class="dl-main">
+                  <div class="dl-name">
+                    <span class="dl-state pause"><svg class="ic"><use href="#i-pause-s"/></svg></span>
+                    <div class="dl-t"><div class="dl-title">Тихий океан (2025) 1080p</div><div class="dl-sub">Фильмы · 9.2 ГБ</div></div>
+                  </div>
+                  <div class="dl-prog"><div class="dl-bar pause"><i style="width:34%"></i></div><span class="dl-pct">34%</span></div>
+                  <div class="dl-col c-size">3.1 ГБ</div>
+                  <div class="dl-col dim">пауза</div>
+                  <div class="dl-col c-peers">— / —</div>
+                  <button class="dl-caret" title="Детали"><svg class="ic ic-sm"><use href="#i-chev-d"/></svg></button>
+                </div>
+                <div class="dl-detail"><div class="dl-detail-grid"><div><dt>Статус</dt><dd>На паузе</dd></div><div><dt>Категория</dt><dd>Фильмы</dd></div><div><dt>Скачано</dt><dd>3.1 из 9.2 ГБ</dd></div><div><dt>Добавлено</dt><dd>вчера, 22:17</dd></div></div></div>
+              </div>
+
+              <!-- row 4: error -->
+              <div class="dl-row">
+                <div class="dl-main">
+                  <div class="dl-name">
+                    <span class="dl-state err"><svg class="ic"><use href="#i-alert"/></svg></span>
+                    <div class="dl-t"><div class="dl-title">Станция 7 (2026) 4K DV</div><div class="dl-sub">Фильмы · 38.0 ГБ</div></div>
+                  </div>
+                  <div class="dl-prog"><div class="dl-bar err"><i style="width:8%"></i></div><span class="dl-pct">8%</span></div>
+                  <div class="dl-col c-size">3.0 ГБ</div>
+                  <div class="dl-col dim">ошибка</div>
+                  <div class="dl-col c-peers">0 / 0</div>
+                  <button class="dl-caret" title="Детали"><svg class="ic ic-sm"><use href="#i-chev-d"/></svg></button>
+                </div>
+                <div class="dl-detail"><div class="dl-detail-grid"><div><dt>Ошибка</dt><dd>Нет доступных сидов</dd></div><div><dt>Категория</dt><dd>Фильмы</dd></div><div><dt>Путь</dt><dd>/Volumes/Media/Movies/</dd></div><div><dt>Добавлено</dt><dd>сегодня, 09:40</dd></div></div></div>
+              </div>
+            </div>
+
+            <div class="speed-panel speed" id="speedPanel">
+              <div class="speed-head">
+                <div class="speed-title">
+                  Скорость передачи
+                  <div class="seg" id="speedSeg">
+                    <button class="on" data-mode="dl">Загрузка</button>
+                    <button data-mode="ul">Отдача</button>
+                  </div>
+                </div>
+                <div class="speed-nums">
+                  <span class="dll">↓ <b class="num-dl">14.2 МБ/с</b><b class="num-ul">2.8 МБ/с</b></span>
+                  <span class="ull">↑ <b class="num-dl">2.8 МБ/с</b><b class="num-ul">6.1 МБ/с</b></span>
+                </div>
+              </div>
+              <div class="speed-body">
+                <svg class="chart" viewBox="0 0 360 110" preserveAspectRatio="none" aria-label="График скорости">
+                  <g stroke="rgba(255,255,255,.06)" stroke-width="1">
+                    <path d="M0 22H360M0 50H360M0 78H360"/>
+                  </g>
+                  <g class="chart-dl">
+                    <path d="M0 78 C24 74 36 58 56 60 C78 62 88 44 112 48 C136 52 150 70 172 64 C194 58 204 34 228 38 C252 42 264 54 286 46 C306 39 322 24 342 22 L360 20 L360 110 L0 110 Z" fill="url(#g-chart)"/>
+                    <path d="M0 78 C24 74 36 58 56 60 C78 62 88 44 112 48 C136 52 150 70 172 64 C194 58 204 34 228 38 C252 42 264 54 286 46 C306 39 322 24 342 22 L360 20" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round"/>
+                    <circle cx="342" cy="22" r="3.4" fill="#0e0f15" stroke="#f5c518" stroke-width="2"/>
+                  </g>
+                  <g class="chart-ul">
+                    <path d="M0 86 C28 82 42 74 64 76 C92 78 108 68 132 70 C160 72 178 82 204 76 C230 70 246 58 272 62 C296 66 318 48 340 44 L360 42 L360 110 L0 110 Z" fill="url(#g-chart-teal)"/>
+                    <path d="M0 86 C28 82 42 74 64 76 C92 78 108 68 132 70 C160 72 178 82 204 76 C230 70 246 58 272 62 C296 66 318 48 340 44 L360 42" fill="none" stroke="#57d3cc" stroke-width="2.2" stroke-linecap="round"/>
+                    <circle cx="340" cy="44" r="3.4" fill="#0e0f15" stroke="#57d3cc" stroke-width="2"/>
+                  </g>
+                  <g class="chart-dl"><text x="0" y="106">−60 с</text><text x="180" y="106" text-anchor="middle">−30 с</text><text x="360" y="106" text-anchor="end">сейчас</text></g>
+                  <g class="chart-ul"><text x="0" y="106">−60 с</text><text x="180" y="106" text-anchor="middle">−30 с</text><text x="360" y="106" text-anchor="end">сейчас</text></g>
+                </svg>
+                <div class="dstats">
+                  <div class="dstat"><span>Сиды</span><b>118</b></div>
+                  <div class="dstat"><span>Пиры</span><b>342</b></div>
+                  <div class="dstat"><span>Скачано</span><b>42.8 <small>ГБ</small></b></div>
+                  <div class="dstat"><span>Отдано</span><b>12.4 <small>ГБ</small></b></div>
+                  <div class="dstat"><span>В работе</span><b>3 ч 12 м</b></div>
+                  <div class="dstat"><span>Осталось</span><b>1 ч 08 м</b></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- persistent mini player -->
+      <div class="mini">
+        <div class="mini-prog"></div>
+        <div class="mini-thumb"><svg class="art" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice"><use href="#post-1"/></svg></div>
+        <div class="mini-info"><div class="mini-title">Последний горизонт</div><div class="mini-sub">S02 E04 · HDRezka Studio</div></div>
+        <div class="mini-ctrl">
+          <button class="m-ic m-hide" title="Предыдущая"><svg class="ic"><use href="#i-skip-b"/></svg></button>
+          <button class="m-ic main js-play-toggle" title="Пауза"><svg class="ic ic-fill"><use href="#i-pause"/></svg></button>
+          <button class="m-ic m-hide" title="Следующая"><svg class="ic"><use href="#i-skip-f"/></svg></button>
+          <span class="m-sep"></span>
+          <button class="m-ic m-hide" title="Громкость"><svg class="ic"><use href="#i-vol"/></svg></button>
+          <button class="m-ic m-badge m-hide" title="Очередь"><svg class="ic"><use href="#i-queue"/></svg></button>
+          <button class="m-ic m-hide" title="Развернуть плеер" data-nav="player"><svg class="ic"><use href="#i-expand"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="demo-foot">
+    <span><i></i><b>Hero + постеры:</b> кинематографичные streaming dashboard’ы</span>
+    <span><i></i><b>Стекло:</b> только плавающие слои — pill, мини-плеер, пульт</span>
+    <span><i></i><b>Жёлтый:</b> действие, прогресс, активный пункт</span>
+    <span><i></i><b>Плеер:</b> минимализм без стеклянных панелей</span>
+  </div>
+</div>
+
+<script>
+(function(){
+  var app=document.getElementById('app');
+  var tabs=[].slice.call(document.querySelectorAll('.tab'));
+  var views=[].slice.call(document.querySelectorAll('.view'));
+  var DURATION=52*60+10; // 52:10
+  function syncSide(v){
+    var label=v==='remote'?'Пульт':v==='downloads'?'Загрузки':'Главная';
+    [].forEach.call(document.querySelectorAll('.side .nav-item'),function(n){
+      var span=n.querySelector('.nav-label');
+      n.classList.toggle('on', !!span && span.textContent.trim()===label);
+    });
+  }
+  function setView(v){
+    if(!v) v='home';
+    app.dataset.view=v;
+    tabs.forEach(function(t){var on=t.dataset.view===v;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)});
+    views.forEach(function(el){el.classList.toggle('active',el.dataset.view===v)});
+    syncSide(v);
+    var main=app.querySelector('.main'); if(main) main.scrollTop=0;
+  }
+  tabs.forEach(function(t){t.addEventListener('click',function(){setView(t.dataset.view)})});
+  [].forEach.call(document.querySelectorAll('[data-nav]'),function(el){
+    if(el.classList.contains('nav-item')) return;
+    el.addEventListener('click',function(e){
+      var v=el.getAttribute('data-nav');
+      if(v==='home'||v==='player'||v==='remote'||v==='downloads'){
+        e.preventDefault();
+        setView(v);
+      }
+    });
+  });
+  // sidebar nav items simply switch demo views
+  [].forEach.call(document.querySelectorAll('.side .nav-item'),function(n){
+    n.addEventListener('click',function(){
+      var txt=n.textContent;
+      if(/Пульт/.test(txt)) setView('remote');
+      else if(/Загрузки/.test(txt)) setView('downloads');
+      else setView('home');
+    });
+  });
+  [].forEach.call(document.querySelectorAll('.lib-item'),function(n){
+    n.addEventListener('click',function(){setView('home');});
+  });
+
+  // play / pause toggle (keeps all play buttons in sync)
+  var paused=false;
+  function syncPlay(){
+    [].forEach.call(document.querySelectorAll('.js-play-toggle'),function(b){
+      b.title=paused?'Продолжить':'Пауза';
+      var use=b.querySelector('use'); if(use) use.setAttribute('href',paused?'#i-play':'#i-pause');
+      var ic=b.querySelector('svg'); if(ic && (b.classList.contains('r-play')||b.classList.contains('m-ic'))){ ic.classList.toggle('ic-fill', b.classList.contains('m-ic') || b.classList.contains('r-play')); }
+      if(b.classList.contains('m-ic')){ b.querySelector('svg').classList.toggle('ic-fill', true); }
+    });
+  }
+  [].forEach.call(document.querySelectorAll('.js-play-toggle'),function(b){b.addEventListener('click',function(){paused=!paused;syncPlay()})});
+
+  // player seek
+  var player=document.querySelector('.player');
+  var track=document.getElementById('pTrack');
+  var cur=document.getElementById('pCur');
+  function fmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+  function setProgress(p){
+    p=Math.max(0,Math.min(100,p));
+    player.style.setProperty('--progress',p+'%');
+    if(cur) cur.textContent=fmt(DURATION*p/100);
+  }
+  if(track){
+    track.addEventListener('click',function(e){
+      var r=track.getBoundingClientRect();
+      setProgress((e.clientX-r.left)/r.width*100);
+    });
+  }
+
+  // speed cycling
+  var speeds=['1×','1.25×','1.5×','2×','0.75×']; var si=0;
+  var sp=document.getElementById('pSpeed');
+  if(sp){sp.addEventListener('click',function(){si=(si+1)%speeds.length;sp.querySelector('span').textContent=speeds[si];});}
+
+  // remote devices
+  [].forEach.call(document.querySelectorAll('.dev'),function(d){d.addEventListener('click',function(){
+    [].forEach.call(document.querySelectorAll('.dev'),function(x){x.classList.toggle('on',x===d)});
+  })});
+
+  // download filter tabs
+  var dlTabs=document.getElementById('dlTabs');
+  if(dlTabs){[].forEach.call(dlTabs.querySelectorAll('button'),function(b){b.addEventListener('click',function(){
+    [].forEach.call(dlTabs.querySelectorAll('button'),function(x){x.classList.toggle('on',x===b)});
+  })})}
+
+  // expandable download rows
+  [].forEach.call(document.querySelectorAll('.dl-caret'),function(c){c.addEventListener('click',function(e){
+    e.stopPropagation();
+    var row=c.closest('.dl-row'); if(row) row.classList.toggle('open');
+  })});
+
+  // speed panel mode
+  var seg=document.getElementById('speedSeg'); var panel=document.getElementById('speedPanel');
+  if(seg){[].forEach.call(seg.querySelectorAll('button'),function(b){b.addEventListener('click',function(){
+    [].forEach.call(seg.querySelectorAll('button'),function(x){x.classList.toggle('on',x===b)});
+    panel.classList.toggle('mode-up', b.dataset.mode==='ul');
+  })})}
+
+  // initial view from hash/query (handy for screenshots)
+  var q=new URLSearchParams(location.search).get('view')||location.hash.replace('#','')||'home';
+  if(['home','player','remote','downloads'].indexOf(q)>=0) setView(q);
+})();
+</script>
+</body>
+</html>

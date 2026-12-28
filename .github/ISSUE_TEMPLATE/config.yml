@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability / Уязвимость
+    url: https://github.com/gravity-ds/vesper/security/advisories/new
+    about: Report security issues privately / Приватно сообщить о проблеме безопасности
+  - name: Contributing guide / Как участвовать
+    url: https://github.com/gravity-ds/vesper/blob/main/CONTRIBUTING.md
+    about: Setup, architecture rules and PR checklist / Настройка, правила архитектуры и чек-лист PR
