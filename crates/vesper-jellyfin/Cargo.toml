@@ -1,0 +1,27 @@
+[package]
+name = "vesper-jellyfin"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+vesper-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+reqwest.workspace = true
+tokio.workspace = true
+tokio-tungstenite.workspace = true
+futures-util.workspace = true
+url.workspace = true
+chrono.workspace = true
+tracing.workspace = true
+if-addrs = "0.13"
+
+[target.'cfg(target_os = "android")'.dependencies]
+# reqwest's default rustls backend uses rustls-platform-verifier on Android,
+# which needs extra JVM/Context setup (and a Kotlin helper) that Tauri apps do
+# not provide. On Android we verify HTTPS with Mozilla's bundled roots instead.
+webpki-root-certs = "1"
+
+[dev-dependencies]
+axum.workspace = true

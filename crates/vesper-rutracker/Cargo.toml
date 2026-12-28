@@ -1,0 +1,15 @@
+[package]
+name = "vesper-rutracker"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+regex = "1"
+encoding_rs = "0.8"
+scraper = "0.29"
+url.workspace = true
+chrono.workspace = true

@@ -1,0 +1,79 @@
+name: Bug report
+description: Report a problem with Vesper
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug!
+        **Do not include Jellyfin tokens, passwords, private server URLs or personal library details** — remove them from text, logs and screenshots first.
+        Security issues must be reported privately via the **Security** tab, not here.
+  - type: input
+    id: version
+    attributes:
+      label: Vesper version / commit
+      placeholder: "0.1.0 or commit hash"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Android phone / tablet
+        - Android TV
+        - Emulator / other
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS, device and input
+      description: OS version, device model, WebView/Android version, input device (touch, mouse, keyboard, gamepad, remote)
+      placeholder: "Windows 11 · gamepad; Android 17 · touch; Android TV 9 · remote"
+  - type: input
+    id: server
+    attributes:
+      label: Jellyfin server version
+      placeholder: "10.11.x"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Press ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / screenshots
+      description: Remove tokens, api_key parameters, server addresses and personal data first.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and this is not a duplicate
+          required: true
+        - label: I removed tokens, passwords, server URLs and personal data from this report and attachments
+          required: true

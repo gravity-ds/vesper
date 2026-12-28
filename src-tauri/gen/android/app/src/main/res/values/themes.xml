@@ -1,0 +1,9 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme. -->
+    <style name="Theme.vesper" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- The native video surface sits below the transparent WebView. Keep
+             the window and letterbox bars black in both light and dark modes. -->
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">@android:color/black</item>
+    </style>
+</resources>
