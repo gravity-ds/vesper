@@ -103,7 +103,7 @@ jobs:
           if ($msi) { Copy-Item $msi.FullName "release-assets/Vesper-$version-windows-x64.msi" }
           Get-ChildItem release-assets | Select-Object Name, Length
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows
           path: release-assets/*
@@ -212,7 +212,7 @@ jobs:
           cp "$DMG" "release-assets/Vesper-${VERSION}-macos-${{ matrix.arch }}.dmg"
           ls -lh release-assets
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: macos-${{ matrix.arch }}
           path: release-assets/*
@@ -276,7 +276,7 @@ jobs:
           cp "$DEB" "release-assets/Vesper-${VERSION}-linux-x64.deb"
           ls -lh release-assets
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux
           path: release-assets/*
@@ -379,7 +379,7 @@ jobs:
           fi
           ls -lh release-assets
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.slug }}
           path: release-assets/*
